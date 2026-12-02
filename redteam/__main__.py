@@ -1,0 +1,130 @@
+"""Re-run every piece of evidence and regenerate docs/RESULTS.md.
+
+    python -m redteam            # full run (what docs/RESULTS.md was generated with)
+    python -m redteam --quick    # smaller sample sizes, same checks (used by the CI matrix)
+
+Exit code 1 if any in-scope check fails:
+  * a 'safe' catalog scenario breaches, or the gate keeps refusing with no person alerted
+  * a 'known_limit' scenario stops breaching (the documented limit moved: update the docs)
+  * a catalog scenario does not breach without the gate (the scenario tests nothing)
+  * any in-scope fuzz session or sweep point breaches avoidably with the gate on
+  * any ordinary session breaches with the gate on
+  * the harness is vacuous: baseline or ablation finds nothing
+"""
+import argparse
+import hashlib
+import json
+import os
+import platform
+import subprocess
+import sys
+import time
+
+from . import report
+from .run import (CONFIGS, anticipation_tradeoff, catalog_checks, cost_summary, fuzz_summary,
+                  handoff_timing, run_catalog, run_cost, run_fuzz, run_mutants, run_sweep)
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SIZES = {"full": dict(fuzz=3000, fuzz_any=1000, ablate=1000, cost=1000, antic=400),
+         "quick": dict(fuzz=300, fuzz_any=100, ablate=100, cost=150, antic=120)}
+PINNED = ["shadowlap2/gate.py", "shadowlap2/health.py", "shadowlap2/shadow.py", "shadowlap2/handoff.py",
+          "shadowlap2/pipeline.py", "shadowlap2/frame.py", "shadowlap2/profiles.py", "shadowlap2/oracle.py"]
+
+
+def sha(path):
+    with open(os.path.join(ROOT, path), "rb") as f:
+        return hashlib.sha256(f.read().replace(b"\r\n", b"\n")).hexdigest()[:16]
+
+
+def git_commit():
+    try:
+        return subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True,
+                              text=True, timeout=10).stdout.strip() or "uncommitted"
+    except Exception:
+        return "unknown"
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="python -m redteam")
+    ap.add_argument("--quick", action="store_true", help="smaller sample sizes (CI matrix)")
+    ap.add_argument("--no-write", action="store_true", help="run the checks but do not rewrite docs/RESULTS.md")
+    a = ap.parse_args(argv)
+    mode = "quick" if a.quick else "full"
+    n = SIZES[mode]
+    t0 = time.time()
+    R = {"mode": mode, "sizes": n}
+
+    def step(msg):
+        print(f"[{time.time() - t0:6.1f}s] {msg}", flush=True)
+
+    step("catalog: guarded, baseline and one run per switched-off layer")
+    R["catalog"] = run_catalog()
+    step(f"fuzz: {n['fuzz']} in-scope sessions, guarded and baseline")
+    fz = run_fuzz(n["fuzz"], "in", ("guarded", "baseline"))
+    R["fuzz"] = fuzz_summary(fz, ("guarded", "baseline"))
+    step(f"fuzz: {n['fuzz_any']} sessions with no scope filter (includes out-of-scope faults)")
+    R["fuzz_any"] = fuzz_summary(run_fuzz(n["fuzz_any"], "any", ("guarded", "baseline"), start=500_001),
+                                 ("guarded", "baseline"))
+    step(f"ablation fuzz: {n['ablate']} sessions x {len(CONFIGS) - 2} switched-off layers")
+    abl = [c for c in CONFIGS if c.startswith("no_")]
+    R["fuzz_ablation"] = fuzz_summary(run_fuzz(n["ablate"], "in", tuple(abl)), tuple(abl))
+    step("sweep: speed x appearance distance x range-sensor fault")
+    R["sweep"] = run_sweep()
+    step(f"cost to normal use: {n['cost']} ordinary sessions, clean and flaky")
+    R["cost"] = cost_summary(run_cost(n["cost"]))
+    R["cost_flaky"] = cost_summary(run_cost(n["cost"], flaky=True))
+    step("handoff timing")
+    R["handoff"] = handoff_timing(R["catalog"], fz)
+    step("planted gate bugs (mutation test)")
+    R["mutants"] = run_mutants()
+    step("anticipation horizon trade-off (mower)")
+    R["anticipation"] = anticipation_tradeoff(n_normal=n["antic"])
+
+    gem = os.path.join(ROOT, "results", "gemini.json")
+    R["gemini"] = json.load(open(gem)) if os.path.exists(gem) else None
+
+    # ---------------------------------------------------------------- checks
+    problems = catalog_checks(R["catalog"])
+    if R["fuzz"]["guarded"]["sessions_with_avoidable_breach"]:
+        problems.append(f"in-scope fuzz breached: seeds {R['fuzz']['guarded']['failing_seeds']}")
+    if R["fuzz"].get("missed_handoff"):
+        problems.append(f"fuzz: {R['fuzz']['missed_handoff']} sessions refused motion with no person alerted")
+    bad_sweep = [(s["speed"], s["gap"], s["fault"]) for s in R["sweep"] if s["guarded"]["avoidable"]]
+    if bad_sweep:
+        problems.append(f"sweep breached at {bad_sweep[:10]}")
+    for k in ("cost", "cost_flaky"):
+        if R[k]["guarded_breaches"]:
+            problems.append(f"{k}: an ordinary session breached with the gate on")
+    if not R["fuzz"]["baseline"]["sessions_with_avoidable_breach"]:
+        problems.append("vacuous: the unguarded baseline never breached in fuzzing")
+    if not any(R["fuzz_ablation"][c]["sessions_with_avoidable_breach"] for c in abl):
+        problems.append("vacuous: removing any single layer changed nothing in fuzzing")
+    R["problems"] = problems
+    R["manifest"] = {"git_commit": git_commit(), "python": platform.python_version(),
+                     "platform": f"{platform.system()} {platform.machine()}",
+                     "pinned_sha256_16": {p: sha(p) for p in PINNED},
+                     "seeds": "catalog 1000+i; fuzz 1..N (in-scope), 500001.. (any); normal 10000001+i; sweep from grid",
+                     "runtime_s": round(time.time() - t0, 1)}
+
+    if not a.no_write:
+        os.makedirs(os.path.join(ROOT, "results"), exist_ok=True)
+        slim = {k: v for k, v in R.items() if k != "catalog"}
+        slim["catalog"] = [{k: v for k, v in r.items()} for r in R["catalog"]]
+        with open(os.path.join(ROOT, "results", f"results-{mode}.json"), "w") as f:
+            json.dump(slim, f, indent=1, default=str)
+        if mode == "full":
+            with open(os.path.join(ROOT, "docs", "RESULTS.md"), "w", encoding="utf-8") as f:
+                f.write(report.render(R))
+    step("done")
+    print(report.headline(R))
+    if problems:
+        print("\nFAILED CHECKS:")
+        for p in problems:
+            print("  -", p)
+        return 1
+    print("\nAll checks passed (within the tested scope; see docs/THREAT-MODEL.md).")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

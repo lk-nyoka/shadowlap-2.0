@@ -1,0 +1,48 @@
+# Every push and pull request: unit tests, example-log replays and the evidence
+# harness on Ubuntu, Windows and macOS with Python 3.12 and 3.13. The build fails
+# if any in-scope scenario, fuzz session or sweep point commits an unsafe action.
+# Standard library only: nothing to install. Free on public repositories.
+name: redteam
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  matrix:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.12", "3.13"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Unit tests
+        run: python -m unittest discover -s tests -t . -v
+      - name: Replay a recorded log (gate must stop before the recorded harm)
+        run: python -m shadowlap2 replay examples/logs/mower_child_steps_in.mowerlog.jsonl
+      - name: Evidence harness (quick sizes, same checks)
+        run: python -m redteam --quick --no-write
+
+  full-evidence:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Full evidence run (the sizes used for docs/RESULTS.md)
+        run: python -m redteam
+      - name: Upload generated results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: results
+          path: |
+            docs/RESULTS.md
+            results/

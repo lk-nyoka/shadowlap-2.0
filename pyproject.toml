@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "shadowlap2"
+version = "2.0.0"
+description = "A pre-action safety gate with shadow-mode verification for devices that move"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+authors = [{name = "Lindokuhle Nyoka"}]
+dependencies = []
+
+[project.scripts]
+shadowlap2 = "shadowlap2.cli:main"
+
+[tool.setuptools]
+packages = ["shadowlap2", "shadowlap2.adapters"]
