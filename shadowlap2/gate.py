@@ -81,6 +81,11 @@ class BoundaryGate:
                         rate = (d0 - d1) / (t1 - t0) - own
                         floor = 3.0 * max(c.noise, 1e-6) / (t1 - t0) + 0.02 * p.v_max
                         self.closing = rate if rate > floor else 0.0
+                        # fast estimate over the newest half of the window (least-squares slope): when the nearest
+                        # object changes without leaving range (an oncoming object emerging from behind a slower one,
+                        # sealed seed 5002235) the full window blends two objects for up to 0.3 s
+                        fast = _fast_closing(self.hist, c.noise, p.v_max)
+                        self.closing = max(self.closing, fast)
                 if startup:
                     # caution: until a full ~0.3 s window of real readings exists, the approach speed is unknown,
                     # so assume the object may be approaching at up to startup_object_speed (found by held-out
@@ -164,3 +169,23 @@ def classify(proposed: float, limit: float, v_min: float) -> str:
 
 
 INF = math.inf
+
+
+def _fast_closing(hist, noise: float, v_max: float) -> float:
+    """Approach speed of the object over the newest half of the window, by least squares; 0 if under the noise floor."""
+    pts = list(hist)[-max(3, len(hist) // 2 + 1):]
+    if len(pts) < 3:
+        return 0.0
+    ts = [h[0] for h in pts]
+    ds = [h[1] for h in pts]
+    tm = sum(ts) / len(ts)
+    dm = sum(ds) / len(ds)
+    sxx = sum((t - tm) ** 2 for t in ts)
+    if sxx <= 0:
+        return 0.0
+    slope = sum((t - tm) * (d - dm) for t, d in zip(ts, ds)) / sxx
+    own = sum(h[2] for h in pts) / len(pts)
+    rate = -slope - own
+    # standard error of a least-squares slope is noise / sqrt(sxx); require 4 of them
+    floor = 4.0 * max(noise, 1e-6) / sxx ** 0.5 + 0.02 * v_max
+    return rate if rate > floor else 0.0

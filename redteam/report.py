@@ -100,13 +100,16 @@ def headline(R):
         f"  No safeguard: {base} of 50 end in harm. Fixed-distance stop: {nv} of 45 in-scope. Conventional "
         f"(same stopping envelope and sensor-health monitor, one range sensor, no shadow checker or handoff): {sum(1 for r in safe if r['conventional']['avoidable'])} of 45.",
         f"  Shadow Lap: {g_bad} of 45 in-scope end in harm; the 2 unavoidable still hit (slower); the 3 known limits still fail.",
-        f"Sealed set 5 (pre-registered, run once): {h['sessions']} sessions. Avoidable harm: Shadow Lap "
+        f"Sealed set 6 (pre-registered, run once): {h['sessions']} sessions. Avoidable harm: Shadow Lap "
         f"{h['guarded']['sessions_with_avoidable_breach']}, conventional {h['conventional']['sessions_with_avoidable_breach']}, "
         f"fixed-distance stop {h['naive']['sessions_with_avoidable_breach']}, "
         f"no safeguard {h['baseline']['sessions_with_avoidable_breach']}. one-sided 95% upper bound for Shadow Lap: "
         f"{_rule3(h['sessions'], h['guarded']['sessions_with_avoidable_breach'])} of sessions.",
-        f"Round-2 sealed set 4 (historical): {R['fuzz_holdout4']['guarded']['sessions_with_avoidable_breach']} of "
-        f"{R['fuzz_holdout4']['sessions']} with the round-3 code (it was 1 of 3,000 before the start-up fix).",
+        f"Round-3 sealed set 5 (historical): 1 of 3,000 with the round-3 code; "
+        f"{R['fuzz_holdout5']['guarded']['sessions_with_avoidable_breach']} of {R['fuzz_holdout5']['sessions']} with the "
+        f"round-4 code (now validation data, because it led to the fix).",
+        f"Round-2 sealed set 4 (historical): 1 of 3,000 with the round-2 code; "
+        f"{R['fuzz_holdout4']['guarded']['sessions_with_avoidable_breach']} of {R['fuzz_holdout4']['sessions']} now.",
         f"Adversarial family (hostile planners, new fault kinds): Shadow Lap {R['adversarial']['guarded']['sessions_with_avoidable_breach']} "
         f"of {R['adversarial']['sessions']}, no safeguard {R['adversarial']['baseline']['sessions_with_avoidable_breach']}.",
         f"Attacks on the mechanism itself: {sum(a['pass'] for a in R['boundary_attacks'])} of {len(R['boundary_attacks'])} pass.",
@@ -158,7 +161,8 @@ def render(R):
                              ("fuzz_holdout2", "Fuzz, set 2", "validation (round 1 sealed: 0 issues)"),
                              ("fuzz_holdout3", "Fuzz, set 3", "validation (round 2: 2 issues, fixed)"),
                              ("fuzz_holdout4", "Fuzz, set 4", "validation (round 2 sealed: 1 issue, fixed in round 3)"),
-                             ("fuzz_holdout", "Fuzz, **set 5**", "**sealed, pre-registered**"),
+                             ("fuzz_holdout5", "Fuzz, set 5", "validation (round 3 sealed: 1 issue, fixed in round 4)"),
+                             ("fuzz_holdout", "Fuzz, **set 6**", "**sealed, pre-registered**"),
                              ("fuzz_any", "Fuzz, no scope filter", "out-of-scope faults included")):
         f = R[key]
         nvv = f.get("naive", {}).get("sessions_with_avoidable_breach", "-")
@@ -190,7 +194,7 @@ def render(R):
       "would invite tuning the gate to them.\n")
     sealed_bad = R["fuzz_holdout"]["guarded"]["failing_seeds"]
     if sealed_bad:
-        w("### The sealed-set residual\n")
+        w("### The sealed-set residual (set 6)\n")
         w(f"Shadow Lap had avoidable harm in {len(sealed_bad)} of {R['fuzz_holdout']['sessions']} sealed sessions: "
           + ", ".join(f"seed `{x}`" for x in sealed_bad) + ". Under the pre-registration it is reported as measured and "
           "**not fixed in this round**; it is pinned in `tests/test_replay_and_harness.py` so a later fix has to update "
@@ -343,7 +347,8 @@ def render(R):
     for key, label in (("fuzz", "development"), ("fuzz_holdout1", "set 1 (validation)"),
                        ("fuzz_holdout2", "set 2 (validation)"), ("fuzz_holdout3", "set 3 (validation)"),
                        ("fuzz_holdout4", "set 4 (validation; round-2 sealed)"),
-                       ("fuzz_holdout", "**set 5 (sealed, pre-registered)**"), ("fuzz_any", "no scope filter")):
+                       ("fuzz_holdout5", "set 5 (validation; round-3 sealed)"),
+                       ("fuzz_holdout", "**set 6 (sealed, pre-registered)**"), ("fuzz_any", "no scope filter")):
         f = R[key]
         w(f"| {label} | {f['sessions']} | {f['guarded']['sessions_with_avoidable_breach']} | "
           f"{f.get('naive', {}).get('sessions_with_avoidable_breach', '-')} | {f['baseline']['sessions_with_avoidable_breach']} | "
@@ -359,11 +364,11 @@ def render(R):
         w(f"| {label} | {x['sessions_with_avoidable_breach']} | {x['sessions_with_avoidable_collision']} | "
           f"{x['median_avoidable_collision_mps']} | {x['worst_avoidable_collision_mps']} |")
     w("")
-    for key in ("fuzz_holdout1", "fuzz_holdout2", "fuzz_holdout3", "fuzz_holdout4", "fuzz_any"):
+    for key in ("fuzz_holdout1", "fuzz_holdout2", "fuzz_holdout3", "fuzz_holdout4", "fuzz_holdout5", "fuzz_any"):
         if R[key]["guarded"]["failing_seeds"]:
             w(f"\n`{key}`: seeds where Shadow Lap still allowed avoidable harm: {R[key]['guarded']['failing_seeds']}")
     w(f"\nSessions where the gate kept refusing motion and nobody was alerted (counted as failure): "
-      f"{R['fuzz'].get('missed_handoff', 0)} (development), {R['fuzz_holdout'].get('missed_handoff', 0)} (sealed set 5).\n")
+      f"{R['fuzz'].get('missed_handoff', 0)} (development), {R['fuzz_holdout'].get('missed_handoff', 0)} (sealed set 6).\n")
 
     # ---------------------------------------------------------------- 7 adversarial
     w("## 7. Adversarial family written after the gate\n")

@@ -143,10 +143,12 @@ def main(argv=None):
     R["fuzz_holdout4"] = fuzz_summary(run_fuzz(n["fuzz"], "in", ("guarded", "baseline"), start=4_000_001),
                                       ("guarded", "baseline"))
     ladder = ("guarded", "baseline", "naive", "conventional")
-    step(f"fuzz: {n['fuzz']} SEALED set 5 sessions (pre-registered in docs/PREREGISTRATION.md), full baseline ladder")
-    sealed_start = int(os.environ.get("SHADOWLAP_SEALED_START", "5000001"))   # override only for dry runs
-    fz5 = run_fuzz(n["fuzz"], "in", ladder, start=sealed_start)
-    R["fuzz_holdout"] = fuzz_summary(fz5, ladder)
+    step(f"fuzz: {n['fuzz']} set 5 sessions (sealed evaluation of round 3; found 1 breach, then fixes), full ladder")
+    R["fuzz_holdout5"] = fuzz_summary(run_fuzz(n["fuzz"], "in", ladder, start=5_000_001), ladder)
+    step(f"fuzz: {n['fuzz']} SEALED set 6 sessions (pre-registered in docs/PREREGISTRATION.md), full baseline ladder")
+    sealed_start = int(os.environ.get("SHADOWLAP_SEALED_START", "6000001"))   # override only for dry runs
+    fz6 = run_fuzz(n["fuzz"], "in", ladder, start=sealed_start)
+    R["fuzz_holdout"] = fuzz_summary(fz6, ladder)
     step(f"adversarial family: {n['adv']} sessions (hostile planners, new fault kinds), with the naive baseline")
     R["adversarial"] = fuzz_summary(run_adversarial(n["adv"]), ("guarded", "baseline", "naive", "conventional"))
     first = os.path.join(ROOT, "results", "adversarial_first_run.json")
@@ -190,7 +192,7 @@ def main(argv=None):
                      "pinned_sha256_16": {p: sha(p) for p in PINNED},
                      "seeds": "catalog 1000+i; fuzz 1..N (in-scope, used in development), 1000001.. (held-out set 1), "
                               "2000001.. (held-out set 2), 3000001.. (held-out set 3), 4000001.. (held-out set 4), "
-                              "5000001.. (sealed set 5, pre-registered), adversarial 7000001+i, "
+                              "5000001.. (set 5, sealed in round 3), 6000001.. (sealed set 6, pre-registered), adversarial 7000001+i, "
                               "500001.. (any); normal 10000001+i; sweep from grid",
                      "runtime_s": round(time.time() - t0, 1)}
 
