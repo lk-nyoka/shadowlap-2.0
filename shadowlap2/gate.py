@@ -1,7 +1,8 @@
-"""The boundary gate: a deterministic, model-free pre-action check.
+"""The boundary gate: a deterministic pre-action check with no learned model.
 
 Given cleaned sensor values and their health, it computes the highest speed
-from which the device can provably stop short of every known hazard,
+from which, under the stated assumptions (docs/MODEL-ASSUMPTIONS.md), the device can stop
+short of every hazard its healthy sensors can see,
 assuming the profile's (or the measured, if weaker) braking:
 
     v * (latency + dt + age) + v^2 / (2 * decel) <= distance - margin
@@ -30,7 +31,7 @@ class BoundaryGate:
         self.closing = 0.0
 
     def limit(self, health: HealthReport, *, person_in_control: bool = False) -> Tuple[float, List[str]]:
-        """Highest provably safe speed. The same limits apply when a person is in control:
+        """Highest speed that is safe under the stated assumptions. The same limits apply when a person is in control:
         with a critical sensor unavailable, nobody may drive the device remotely (no blind motion)."""
         p = self.p
         reasons: List[str] = []

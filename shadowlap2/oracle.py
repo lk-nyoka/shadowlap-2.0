@@ -1,4 +1,7 @@
-"""Independent oracle: judges a run from physical ground truth only.
+"""Separate oracle: judges a run from simulator ground truth, never from the gate's decisions.
+
+Decision-independent (it never reads the gate's output); only partly implementation-independent
+(same author, same simulator, same profile numbers). See docs/ORACLE-DESIGN.md.
 
 It never looks at the gate's decisions, its limits or its sensor readings.
 It sees the scenario's truth (where hazards really were, how hard the device
