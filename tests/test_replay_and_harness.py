@@ -89,6 +89,12 @@ class TestHarness(unittest.TestCase):
         b = judge(run(sc, Layers(), forks=False))
         self.assertTrue(b and not b[0].avoidable)
 
+    def test_regression_seeds_found_by_held_out_sets(self):
+        """Seeds that once breached: 3002352 (shadow noise floor), 1000152 and 4002050 (start-up blind spot)."""
+        for seed in (3002352, 1000152, 4002050):
+            b = [x for x in judge(run(fuzz_session(seed), forks=False)) if x.avoidable]
+            self.assertEqual(b, [], f"seed {seed} breaches again: {[x.as_dict() for x in b]}")
+
     def test_scope_filter(self):
         sc = Scenario("t", "t", faults=[Fault("cliff", "stuck_safe", 0.0)])
         self.assertFalse(in_scope(sc))
