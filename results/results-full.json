@@ -38248,9 +38248,9 @@
   "progress_ratio_median": 1.0,
   "progress_ratio_min": 1.0,
   "guarded_breaches": 0,
-  "step_us_p50_median": 93.5,
-  "step_us_p99_median": 167.9,
-  "step_us_max": 7397.2,
+  "step_us_p50_median": 92.6,
+  "step_us_p99_median": 157.4,
+  "step_us_max": 8929.2,
   "by_profile": {
    "robot_mower": {
     "sessions": 444,
@@ -38281,9 +38281,9 @@
   "progress_ratio_median": 0.9999,
   "progress_ratio_min": 0.984,
   "guarded_breaches": 0,
-  "step_us_p50_median": 113.8,
-  "step_us_p99_median": 196.1,
-  "step_us_max": 7952.9,
+  "step_us_p50_median": 112.1,
+  "step_us_p99_median": 214.3,
+  "step_us_max": 12694.3,
   "by_profile": {
    "robot_mower": {
     "sessions": 444,
@@ -39096,7 +39096,7 @@
  },
  "problems": [],
  "manifest": {
-  "git_commit": "b112ef2",
+  "git_commit": "39747fd",
   "python": "3.13.18",
   "platform": "Linux x86_64",
   "pinned_sha256_16": {
@@ -39110,7 +39110,7 @@
    "shadowlap2/oracle.py": "27dfb184761019ca"
   },
   "seeds": "catalog 1000+i; fuzz 1..N (in-scope, used in development), 1000001.. (held-out set 1), 2000001.. (held-out set 2), 500001.. (any); normal 10000001+i; sweep from grid",
-  "runtime_s": 609.7
+  "runtime_s": 598.3
  },
  "catalog": [
   {

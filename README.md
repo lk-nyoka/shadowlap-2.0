@@ -153,7 +153,7 @@ Ubuntu, Windows and macOS with Python 3.12 and 3.13 (`.github/workflows/redteam.
 | Missed handoffs (gate kept refusing, nobody alerted) | 0 | the build fails |
 | Ordinary sessions breach with the gate | 0 of 2,000 | the build fails |
 | Handoff time margin, median (mower / vacuum / car, catalog) | 1.05 s / 0.58 s / 3.18 s | reported, not a failure: see Limitations |
-| Pipeline step latency (pure Python, cloud VM) | p50 94 us, p99 168 us | reported |
+| Pipeline step latency (pure Python, cloud VM) | p50 93 us, p99 157 us | reported |
 
 **Which layers matter.** The boundary gate is the main load-bearing layer. The shadow checker is the only
 defence against sensors that fail normal-looking. The health monitor matters most when a sensor fails
@@ -193,7 +193,7 @@ measurement of how unsafe models are.
 - **The gate trusts its profile.** Wrong deceleration, latency or look-ahead numbers make the gate wrong.
   The planted-bug test shows the other layers mostly mask this, which also makes such bugs hard to spot.
 - **Latency** is pure Python on a shared cloud machine (the published run shared it with the Gemini
-  job), not a real-time target.
+  job in an earlier run), not a real-time target.
 
 Full threat model, guarantees, non-guarantees and the per-component status table:
 [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md).
