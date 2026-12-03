@@ -95,6 +95,9 @@ How bad the misses are on the sealed set, worst avoidable impact speed across al
 double-digit speeds are car sessions): no safeguard ⟪H5_WORST_B⟫ m/s, fixed-distance ⟪H5_WORST_NAIVE⟫ m/s,
 conventional ⟪H5_WORST_CONV⟫ m/s, Shadow Lap ⟪H5_WORST_G⟫ m/s.
 
+**Mower sessions on the sealed set: 1,386, with 0 avoidable harm** (95% upper bound 0.22%); the vacuum had
+1,039 and the car 575. The single miss below is a car session.
+
 **The residual, stated plainly.** The sealed set found **⟪H5_G⟫ avoidable collision in ⟪H5_N⟫**: seed 5002235,
 on the **car** profile, not the mower. An oncoming object passes through the slower car ahead, so the nearest
 reading switches from one object to the other without ever leaving sensor range. The approach estimate needs
@@ -213,7 +216,8 @@ log without the shadow checker), then `All checks passed`. Python 3.12+, standar
 
 ## Built with
 
-Python 3 (standard library only), GitHub Actions, Gemini API free tier (optional runs). MIT licence. A new
+Python 3 (standard library only), GitHub Actions, Gemini API free tier (the planner in the real-model runs).
+Built with Claude (Anthropic) as an AI coding and review assistant; every number comes from code you can re-run. MIT licence. A new
 repository created for this challenge; it reuses ideas, not code or history, from Shadow Lap v1.
 
 ## Team

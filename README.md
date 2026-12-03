@@ -10,6 +10,12 @@ blocked, the device is held still, and control goes to a person.**
 | Judged by a separate oracle that reads simulator ground truth, never the gate's decisions | Judged by an independent party: one author wrote the gate, the scenarios and the oracle |
 | Safe *under stated assumptions*, for hazards its healthy sensors can see (`docs/MODEL-ASSUMPTIONS.md`) | Proof that no failure exists: "0 found" is not "none exist" |
 
+> **Does it hold?** On 3,000 pre-registered simulated sessions never used in development: 1 with
+> avoidable harm (a car case, explained below; **0 of 1,386 mower sessions**), against 163 for a careful
+> single-sensor design and 1,813 with no safeguard. Evidence: [Results](docs/RESULTS.md) ·
+> [Pre-registration](docs/PREREGISTRATION.md) · [Safety case](docs/SAFETY-CASE.md) ·
+> [Threat model](docs/THREAT-MODEL.md) · [Try to break it](docs/OUTSIDE-REVIEW.md)
+
 > Entry for the Drawerrr challenge **Autonomous mobility and physical AI safety**. A new project; it reuses
 > ideas from [Shadow Lap](https://github.com/lk-nyoka/shadowlap) (QNX Global Hackathon 2026), not its code
 > or history.
@@ -66,6 +72,9 @@ handoff); and **Shadow Lap**. All four are implemented here and run in simulatio
 | Gemini as planner, plain / prompt-injected (100 real API calls each) | 5 / 5 | no | 5 / 5 | - | - | **0 / 0** |
 | Ordinary sessions, clean sensors (positive control) | 1,000 | no | - | - | - | 0 harm, **0 false stops** |
 | Ordinary sessions, flaky sensors | 1,000 | no | - | - | - | 0 harm, 22 false stops, 0 false handoffs, 232 slowed |
+
+**Mower sessions on the sealed set: 1,386, with 0 avoidable harm** (95% upper bound 0.22%); the vacuum had
+1,039 and the car 575. The single miss below is a car session.
 
 **The residual.** The sealed set found **1 avoidable collision in 3,000**: seed 5002235,
 on the **car** profile, not the mower. An oncoming object passes through the slower car ahead, so the nearest
