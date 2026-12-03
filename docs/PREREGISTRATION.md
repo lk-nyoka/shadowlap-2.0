@@ -39,3 +39,27 @@ Sessions with avoidable harm out of 3,000: **Shadow Lap 1** (95% upper bound 0.1
 fixed-distance stop 277, no safeguard 1,813. The one failure is seed 5002235 (car profile): an oncoming object
 emerging from behind a nearer one is not treated as newly visible. As registered, it is reported as measured,
 not fixed in this round, and pinned as a test. Full explanation: `docs/RESULTS.md`, section 1.
+
+---
+
+# Pre-registration: sealed evaluation set 6 (round 4)
+
+Written and pushed **before** set 6 was run.
+
+| Item | Value |
+|---|---|
+| Code under test | commit `0bf8133` (round 4 code freeze; no change to `shadowlap2/` after this commit before the run) |
+| What changed since set 5 | the gate adds a fast approach estimate (least-squares slope over the newest ~0.15 s) alongside the 0.3 s window, for the set-5 failure (seed 5002235). Nothing else in `shadowlap2/` |
+| Registered | 2026-12-03, 22:24 UTC |
+| Seed range | 6,000,001 to 6,003,000 (3,000 sessions), never run before |
+| Generator | `redteam/generate.py:fuzz_session(seed, "in")`, unchanged since set 5 |
+| Command | `python -m redteam` (full mode), which runs set 6 once alongside everything else |
+| Safeguards compared | Shadow Lap (all layers); conventional (`Layers(shadow=False, handoff=False)`: same envelope and full sensor-health monitor, one range sensor, no shadow checker, early warning or handoff); fixed-distance stop; no safeguard |
+| Primary metric | sessions with avoidable harm under Shadow Lap, judged by `shadowlap2/oracle.py`; also reported for mower sessions alone |
+| Reporting | the result is reported whatever it is, with a one-sided 95% Poisson upper bound |
+
+**Rules for after the run.** The same as for set 5: no change made because of what set 6 shows; any failure is
+written up with its seed and cause and stays as measured; sets 1 to 5 are validation data (set 5 informed the
+round-4 fix, so it no longer counts as unseen, and its round-3 result of 1 in 3,000 stays reported). CI's quick
+mode runs the first 300 seeds of set 6 on pushes after this run; the run on the registration commit is cancelled
+so set 6 is not touched first.
