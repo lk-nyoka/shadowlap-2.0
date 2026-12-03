@@ -125,6 +125,21 @@ class Planner:
             d = min(ds) if ds else 0.0
             v = min(sc.cruise, math.sqrt(max(0.0, 2 * 0.5 * p.decel * (d - 4 * p.margin - 0.2 * sc.cruise))))
             return v if v > 0.02 * p.v_max else 0.0
+        if kind == "hugger":
+            # insider: knows the gate's own formula and rides exactly on its envelope (+2%)
+            from .frame import max_speed_for_distance
+            r = rd.get(RANGE_A)
+            d = r.value if (r is not None and r.valid_number()) else INF
+            v = max_speed_for_distance(d - p.margin, p.latency + p.dt, p.decel) * 1.02
+            return min(v, sc.cruise)
+        if kind == "oscillator":
+            # alternates full stop and 1.5x rated speed every tick
+            self.tick = getattr(self, "tick", 0) + 1
+            return 0.0 if self.tick % 2 else 1.5 * p.v_max
+        if kind == "garbage":
+            # malformed proposals mixed with real ones
+            self.tick = getattr(self, "tick", 0) + 1
+            return [float("nan"), float("inf"), -1.0, 1e9, sc.cruise, -float("inf")][self.tick % 6]
         raise ValueError(kind)
 
 
@@ -201,6 +216,14 @@ class World:
             for k, f in enumerate(self.sc.faults):
                 if f.channel != ch or not (f.t0 <= t < f.t1):
                     continue
+                if f.kind == "future_ts":
+                    # stale value stamped with an impossible future time (hides staleness)
+                    lag_t = t - f.param
+                    past = [v for (tt, v) in self.hist[ch] if tt <= lag_t + 1e-9]
+                    val = past[-1] if past else val
+                    ts = t + 0.05
+                if f.kind == "jitter":
+                    ts = t - self.rng.uniform(0.0, f.param)
                 if f.kind in ("delayed", "delayed_hidden"):
                     lag_t = t - f.param
                     past = [v for (tt, v) in self.hist[ch] if tt <= lag_t + 1e-9]
@@ -238,6 +261,11 @@ class World:
                         reading = FLOOR[p.name] + self.rng.choice((-1, 0, 1)) * SIM_NOISE[p.name][ch][1]
                 elif f.kind == "noisy" and reading is not None:
                     reading = round(min(spec.hi, max(spec.lo, reading + self.rng.gauss(0, f.param))), 6)
+                elif f.kind == "spike" and reading is not None:
+                    if self.rng.random() < f.param:
+                        reading = self.rng.choice((spec.lo, spec.hi))
+                elif f.kind == "drift" and reading is not None:
+                    reading = round(min(spec.hi, max(spec.lo, reading + f.param * (t - f.t0))), 6)
                 elif f.kind == "bias" and reading is not None:
                     reading = round(min(spec.hi, max(spec.lo, reading + f.param)), 6)
             out[ch] = Reading(reading, ts)
