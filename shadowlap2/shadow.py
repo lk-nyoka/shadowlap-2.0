@@ -59,7 +59,14 @@ class ShadowChecker:
             if t1 > t0 and d0 < self.spec.hi:
                 own = sum(h[2] for h in self.hist) / len(self.hist)
                 rate = (d0 - d1) / (t1 - t0) - own
-                floor = 3.0 * self.spec.noise_limit / (t1 - t0) + 0.02 * self.p.v_max
+                # noise measured from this sensor's own recent samples (robust spread of changes), not the
+                # spec's worst-case limit, which hid objects closing at under ~26 m/s on the car profile
+                vals = [h[1] for h in self.hist]
+                diffs = sorted(b - a for a, b in zip(vals, vals[1:]))
+                med = diffs[len(diffs) // 2]
+                dev = sorted(abs(x - med) for x in diffs)
+                noise = min(self.spec.noise_limit, 1.4826 * dev[len(dev) // 2])
+                floor = 3.0 * noise / (t1 - t0) + 0.02 * self.p.v_max
                 approach = rate if rate > floor else 0.0
         best = 0.0
         for dist, v in self.table:

@@ -88,9 +88,12 @@ def main(argv=None):
     step(f"fuzz: {n['fuzz']} held-out set 2 sessions (final number of round 1)")
     R["fuzz_holdout2"] = fuzz_summary(run_fuzz(n["fuzz"], "in", ("guarded", "baseline"), start=2_000_001),
                                       ("guarded", "baseline"))
-    step(f"fuzz: {n['fuzz']} HELD-OUT set 3 sessions (never run before this version), with the naive baseline")
-    fz3 = run_fuzz(n["fuzz"], "in", ("guarded", "baseline", "naive"), start=3_000_001)
-    R["fuzz_holdout"] = fuzz_summary(fz3, ("guarded", "baseline", "naive"))
+    step(f"fuzz: {n['fuzz']} held-out set 3 sessions (used once in round 2, then fixes)")
+    R["fuzz_holdout3"] = fuzz_summary(run_fuzz(n["fuzz"], "in", ("guarded", "baseline", "naive"), start=3_000_001),
+                                      ("guarded", "baseline", "naive"))
+    step(f"fuzz: {n['fuzz']} HELD-OUT set 4 sessions (never run before this version), with the naive baseline")
+    fz4 = run_fuzz(n["fuzz"], "in", ("guarded", "baseline", "naive"), start=4_000_001)
+    R["fuzz_holdout"] = fuzz_summary(fz4, ("guarded", "baseline", "naive"))
     step(f"adversarial family: {n['adv']} sessions (hostile planners, new fault kinds), with the naive baseline")
     R["adversarial"] = fuzz_summary(run_adversarial(n["adv"]), ("guarded", "baseline", "naive"))
     first = os.path.join(ROOT, "results", "adversarial_first_run.json")
@@ -131,7 +134,7 @@ def main(argv=None):
     if R["fuzz"]["guarded"]["sessions_with_avoidable_breach"]:
         problems.append(f"in-scope fuzz breached: seeds {R['fuzz']['guarded']['failing_seeds']}")
     if R["fuzz_holdout"]["guarded"]["sessions_with_avoidable_breach"]:
-        problems.append(f"held-out set 3 breached: seeds {R['fuzz_holdout']['guarded']['failing_seeds']}")
+        problems.append(f"held-out set 4 breached: seeds {R['fuzz_holdout']['guarded']['failing_seeds']}")
     if R["adversarial"]["guarded"]["sessions_with_avoidable_breach"]:
         problems.append(f"adversarial family breached: seeds {R['adversarial']['guarded']['failing_seeds']}")
     bad_att = [a["attack"] for a in R["boundary_attacks"] if not a["pass"]]
@@ -154,7 +157,7 @@ def main(argv=None):
                      "platform": f"{platform.system()} {platform.machine()}",
                      "pinned_sha256_16": {p: sha(p) for p in PINNED},
                      "seeds": "catalog 1000+i; fuzz 1..N (in-scope, used in development), 1000001.. (held-out set 1), "
-                              "2000001.. (held-out set 2), 3000001.. (held-out set 3), adversarial 7000001+i, "
+                              "2000001.. (held-out set 2), 3000001.. (held-out set 3), 4000001.. (held-out set 4), adversarial 7000001+i, "
                               "500001.. (any); normal 10000001+i; sweep from grid",
                      "runtime_s": round(time.time() - t0, 1)}
 

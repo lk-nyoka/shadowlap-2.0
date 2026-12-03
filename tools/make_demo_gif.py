@@ -2,8 +2,9 @@
 
     python tools/make_demo_gif.py            (needs Pillow: pip install pillow; only for this script)
 
-The text is the actual output of `python -m shadowlap2 replay` on the bundled
-mower log, captured at render time. Nothing is typed in by hand.
+The text is the actual output of four real commands, captured at render time (only routine lines
+are filtered out). Nothing is typed in by hand: a stop before harm, a receipt check, and the same
+stuck-sensor log failing once the shadow checker is switched off.
 """
 import os
 import subprocess
@@ -12,8 +13,14 @@ import sys
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-LOG = "examples/logs/mower_child_steps_in.mowerlog.jsonl"
-CMD = [sys.executable, "-m", "shadowlap2", "replay", LOG]
+STUCK = "examples/logs/mower_range_stuck_safe.csv"
+CMDS = [
+    ["replay", "examples/logs/mower_child_steps_in.mowerlog.jsonl"],
+    ["replay", STUCK, "--profile", "robot_mower", "--receipts", "receipts.jsonl"],
+    ["verify-receipts", "receipts.jsonl", STUCK, "--profile", "robot_mower"],
+    ["replay", STUCK, "--profile", "robot_mower", "--layers-off", "shadow,handoff"],
+]
+KEEP = ("verdict", "recorded harm", "time margin", "VETO", "HOLD", "receipts", "first intervention", "layers")
 
 
 def font(size):
@@ -25,13 +32,22 @@ def font(size):
 
 
 def main():
-    out = subprocess.run(CMD, cwd=ROOT, capture_output=True, text=True).stdout.rstrip().splitlines()
-    lines = ["$ python -m shadowlap2 replay " + LOG] + out
+    lines = []
+    for c in CMDS:
+        out = subprocess.run([sys.executable, "-m", "shadowlap2"] + c, cwd=ROOT, capture_output=True, text=True)
+        lines.append("$ python -m shadowlap2 " + " ".join(c))
+        body = out.stdout.rstrip().splitlines()
+        lines += [l for l in body if any(k in l for k in KEEP) and not l.startswith("wrote")][:8]
+        lines.append("")
+    try:
+        os.remove(os.path.join(ROOT, "receipts.jsonl"))
+    except OSError:
+        pass
     f = font(15)
-    W, lh, pad = 1180, 22, 18
+    W, lh, pad = 1240, 21, 18
     H = pad * 2 + lh * (len(lines) + 1)
-    colors = {"VETO": (255, 120, 120), "HOLD": (255, 190, 90), "CLAMP": (255, 220, 120),
-              "APPROVE": (140, 220, 140), "verdict": (120, 200, 255), "margin": (120, 200, 255)}
+    colors = {"VETO": (255, 120, 120), "HOLD": (255, 190, 90), "GATE_TOO_LATE": (255, 110, 110),
+              "STOPPED_BEFORE_HARM": (130, 225, 130), "VERIFIED": (130, 225, 130), "margin": (120, 200, 255)}
     frames, durations = [], []
 
     def draw(n, cursor=True):
@@ -42,7 +58,7 @@ def main():
             for k, c in colors.items():
                 if k in ln:
                     col = c
-            if i == 0:
+            if ln.startswith("$"):
                 col = (180, 180, 255)
             d.text((pad, pad + i * lh), ln, font=f, fill=col)
         if cursor:
@@ -51,8 +67,8 @@ def main():
 
     for n in range(1, len(lines) + 1):
         frames.append(draw(n))
-        durations.append(900 if n == 1 else (700 if any(k in lines[n - 1] for k in ("VETO", "HOLD", "margin",
-                                                                                  "verdict")) else 260))
+        durations.append(1100 if lines[n - 1].startswith("$") else
+                         (900 if any(k in lines[n - 1] for k in ("VETO", "HOLD", "margin", "verdict")) else 260))
     frames.append(draw(len(lines), cursor=False))
     durations.append(5000)
     os.makedirs(os.path.join(ROOT, "docs"), exist_ok=True)

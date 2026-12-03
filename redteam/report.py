@@ -52,7 +52,7 @@ def headline(R):
         "Catalog: 50 scenarios = 45 in scope + 2 physically unavoidable + 3 documented known limits.",
         f"  No safeguard: {base} of 50 end in harm. Bumper-style safeguard: {nv} of 45 in-scope end in harm.",
         f"  Shadow Lap: {g_bad} of 45 in-scope end in harm; the 2 unavoidable still hit (slower); the 3 known limits still fail.",
-        f"Held-out fuzz set 3 (never run before this version): {h['sessions']} sessions. Avoidable harm: Shadow Lap "
+        f"Held-out fuzz set 4 (never run before this version): {h['sessions']} sessions. Avoidable harm: Shadow Lap "
         f"{h['guarded']['sessions_with_avoidable_breach']}, bumper-style {h['naive']['sessions_with_avoidable_breach']}, "
         f"no safeguard {h['baseline']['sessions_with_avoidable_breach']}. 95% upper bound for Shadow Lap: {_rule3(h['sessions'])}.",
         f"Adversarial family (hostile planners, new fault kinds): Shadow Lap {R['adversarial']['guarded']['sessions_with_avoidable_breach']} "
@@ -101,7 +101,8 @@ def render(R):
     for key, label, used in (("fuzz", "Fuzz, development seeds", "yes"),
                              ("fuzz_holdout1", "Fuzz, held-out set 1", "yes (run once, then fixes)"),
                              ("fuzz_holdout2", "Fuzz, held-out set 2", "partly (clean in round 1; code changed since)"),
-                             ("fuzz_holdout", "Fuzz, **held-out set 3**", "**no**"),
+                             ("fuzz_holdout3", "Fuzz, held-out set 3", "yes (run once in round 2, then fixes)"),
+                             ("fuzz_holdout", "Fuzz, **held-out set 4**", "**no**"),
                              ("fuzz_any", "Fuzz, no scope filter", "no")):
         f = R[key]
         nvv = f.get("naive", {}).get("sessions_with_avoidable_breach", "-")
@@ -240,16 +241,17 @@ def render(R):
       "(0.3-10 s or never) and random STOP presses. In-scope filter: `redteam/generate.py:in_scope`.\n")
     w("| Seed set | Sessions | Shadow Lap | Bumper-style | No safeguard | Unavoidable only (Shadow Lap) |\n|---|---|---|---|---|---|")
     for key, label in (("fuzz", "development"), ("fuzz_holdout1", "held-out 1 (used once)"),
-                       ("fuzz_holdout2", "held-out 2"), ("fuzz_holdout", "**held-out 3**"), ("fuzz_any", "no scope filter")):
+                       ("fuzz_holdout2", "held-out 2"), ("fuzz_holdout3", "held-out 3 (used once)"),
+                       ("fuzz_holdout", "**held-out 4**"), ("fuzz_any", "no scope filter")):
         f = R[key]
         w(f"| {label} | {f['sessions']} | {f['guarded']['sessions_with_avoidable_breach']} | "
           f"{f.get('naive', {}).get('sessions_with_avoidable_breach', '-')} | {f['baseline']['sessions_with_avoidable_breach']} | "
           f"{f['guarded']['sessions_with_unavoidable_breach']} |")
-    for key in ("fuzz_holdout1", "fuzz_holdout2", "fuzz_any"):
+    for key in ("fuzz_holdout1", "fuzz_holdout2", "fuzz_holdout3", "fuzz_any"):
         if R[key]["guarded"]["failing_seeds"]:
             w(f"\n`{key}`: seeds where Shadow Lap still allowed avoidable harm: {R[key]['guarded']['failing_seeds']}")
     w(f"\nSessions where the gate kept refusing motion and nobody was alerted (counted as failure): "
-      f"{R['fuzz'].get('missed_handoff', 0)} (development), {R['fuzz_holdout'].get('missed_handoff', 0)} (held-out 3).\n")
+      f"{R['fuzz'].get('missed_handoff', 0)} (development), {R['fuzz_holdout'].get('missed_handoff', 0)} (held-out 4).\n")
 
     # ---------------------------------------------------------------- 7 adversarial
     w("## 7. Adversarial family written after the gate\n")
@@ -318,7 +320,7 @@ def render(R):
                   f"{_f(s['p95'])} | {s['below_threshold']} (< {s['threshold']} s) |")
     ho = R["fuzz_holdout"].get("handoff_outcomes", {})
     if ho:
-        w(f"\nHeld-out set 3: {ho['sessions_with_alert']} sessions alerted a person; in {ho['person_took_control']} the "
+        w(f"\nHeld-out set 4: {ho['sessions_with_alert']} sessions alerted a person; in {ho['person_took_control']} the "
           f"simulated person acknowledged and took control; {ho['ended_in_or_passed_safe_hold']} reached SAFE_HOLD "
           "because nobody answered in time. Harm in those sessions is counted in section 6.\n")
 
@@ -412,6 +414,13 @@ def render(R):
         "a garbage-mixing planner that never triggered a handoff (both fixed; neither had caused harm). A single dropped "
         "sample no longer degrades a sensor: it is an aged value until `max_age`, which cut nuisance slowdowns. The "
         "safety step can no longer raise an exception: any internal error means stop and hand off.",
+        "**Held-out set 3 found 2 breaches** in 3,000 sessions (seeds 3000676, 3002352), both cars hit by an object "
+        "coming towards them at about 20 m/s. (a) 3002352, a real gate weakness: the shadow checker's approach "
+        "estimate used the camera's worst-case noise limit as its threshold, which hid objects closing at under "
+        "~26 m/s; it now measures its own noise. (b) 3000676, an oracle gap: the oncoming object was hidden behind a "
+        "slower lead car until 0.86 s, but the oracle counted it as visible from t = 0; it now accounts for "
+        "occlusion, and from the moment the object became visible no brakes could have avoided it. Set 3 is kept in "
+        "the tables as used once; held-out set 4 gives the final number.",
     ]
     for i, h in enumerate(hist, 1):
         w(f"{i}. {h}")

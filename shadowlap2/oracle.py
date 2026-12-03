@@ -19,8 +19,8 @@ A breach is any of:
 A fall or boundary crossing is "unavoidable" if full real braking from the
 start of the run could not prevent it (e.g. the device starts too fast and
 too close). A collision is "unavoidable" if even braking at full real deceleration from
-the first instant the obstacle was present AND within range of an on-board
-sensor that can physically see it (after the real actuation latency) could
+the first instant the obstacle was present, within range of an on-board
+sensor that can physically see it, and not hidden behind a nearer object for that sensor (after the real actuation latency) could
 not avoid it. The oracle reads only the device's physical parameters from the
 profile (tick, latency, sensor ranges), never the gate's logic. Unavoidable
 breaches are counted separately; no controller with this hardware could
@@ -82,6 +82,30 @@ def _sensor_reach(sc, o) -> float:
     return reach
 
 
+def _perceivable(sc, o, t, x) -> bool:
+    """Present, within reach of a sensor that can see it, and not hidden behind a nearer object for that sensor."""
+    from .profiles import get_profile
+    sensors = get_profile(sc.profile).sensors
+    ox = _obstacle_x(o, t)
+    if ox is None:
+        return False
+    gap = ox - x
+    for tag, ch in (("a", "range_a"), ("b", "range_b")):
+        if tag not in o.seen_by or ch not in sensors or gap > sensors[ch].hi:
+            continue
+        hidden = False
+        for other in sc.obstacles:
+            if other is o or tag not in other.seen_by:
+                continue
+            px = _obstacle_x(other, t)
+            if px is not None and 0.0 <= px - x < gap:
+                hidden = True
+                break
+        if not hidden:
+            return True
+    return False
+
+
 def _obstacle_x(o, t):
     if t < o.appear_t - 1e-9:
         return None
@@ -134,9 +158,8 @@ def evaluate(sc, ts: List[float], xs: List[float], vs: List[float], stops: List[
             if ox - xs[i] <= 0.0:
                 if vs[i] > cs:
                     # best case starts when the obstacle is both present and within reach of a sensor that can see it
-                    reach = _sensor_reach(sc, o)
                     j = next((k for k, tt in enumerate(ts) if tt >= o.appear_t - 1e-9 and
-                              _obstacle_x(o, tt) - xs[k] <= reach), i)
+                              _perceivable(sc, o, tt, xs[k])), i)
                     avoid = not _best_case_collides(sc, o, ts[j], xs[j], vs[j])
                     out.append(Breach("collision", t, vs[i], avoid, o.label))
                 break

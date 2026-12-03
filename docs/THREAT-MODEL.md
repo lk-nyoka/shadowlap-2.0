@@ -1,7 +1,7 @@
 # Threat model
 
-Shadow Lap 2.0 asks one question: **before a device commits a motion, can an independent checker show the
-motion is safe, and hand control to a person while there is still time?** This document says what it
+Shadow Lap 2.0 asks one question: **before a device commits a motion, can a checker that does not trust the
+planner show the motion is safe under stated assumptions, and bring a person in while the device is held safe?** This document says what it
 defends against, what it guarantees, what it does not, and how far each part has been tested.
 
 **This is a replayable simulation and log test, not a certified safety system. It has not been tested on
@@ -28,7 +28,14 @@ planner ─proposed speed─► health monitor ─► boundary gate ─► shado
 | Handoff supervisor | `shadowlap2/handoff.py` | state machine with a time budget; SAFE_HOLD if nobody answers; resume only on a person's request with healthy sensors |
 | Person STOP latch | `shadowlap2/handoff.py` | STOP always wins, in every mode, until the person resumes |
 
-No layer uses a model or learned component. Every decision is a deterministic function of the inputs.
+No layer uses a learned model. The gate does use an explicit physical model (a stopping-distance formula and
+the device's numbers), listed with its status in `docs/MODEL-ASSUMPTIONS.md`. Every decision is a
+deterministic function of the inputs, and any internal error yields a stop.
+
+Enforcement: `shadowlap2/actuator.py` is the single writer to the motor in the model. It accepts only signed,
+numbered, short-lived authorisations from the pipeline, has a watchdog, its own STOP latch and hard cap, and
+is unpaired after a reboot. In this repository it runs in the same process as the planner (protocol only);
+`docs/HARDWARE-PATH.md` moves it to a microcontroller.
 
 ## 2. Failure modes considered
 
@@ -46,6 +53,9 @@ No layer uses a model or learned component. Every decision is a deterministic fu
 | F10 | Person answers late or never | | stop first, then SAFE_HOLD; safety never waits for the person | handoff group |
 | F11 | Brakes weaker than assumed | wet grass, wet road | brake monitor learns measured deceleration | actuator group |
 | F12 | Recovery after a fault | | autonomy resumes only on request, after 1 s of healthy sensors | recovery group |
+| F13 | Planner bypasses the gate, or the safety software crashes, hangs, is flooded, replayed or rebooted | direct motor write, stale command | single-writer guard, watchdog, sequence numbers, expiry | attacks on the mechanism (RESULTS 8) |
+| F14 | Hostile planner | rides the envelope, oscillates, sends NaN/inf, prompt-injected LLM | gate + invalid-proposal window + handoff | adversarial family, Gemini injection run |
+| F15 | Untrustworthy timestamps | stamped in the future, jitter | future stamps treated as at least max_age old | adversarial family |
 
 ## 3. Guarantees (within the tested scope)
 
@@ -54,10 +64,12 @@ Each is checked on every CI run.
 
 1. **The pipeline never speeds the device up.** In autonomous modes the speed sent is ≤ the planner's
    proposal and ≤ the rated speed. With a person in control it is ≤ the person's command and ≤ the degraded
-   cap. A STOP press always yields speed 0. (Property test over 9,000 random frames in `tests/test_core.py`.)
+   cap. A STOP press always yields speed 0. (Property test over 9,000 random frames in `tests/test_core.py`.) In the model, only the
+   pipeline's signed authorisations reach the motor (`shadowlap2/actuator.py`).
 2. **The shadow checker cannot actuate.** Switching it on can only lower the speed (`test_shadow_cannot_raise_speed`).
-3. **No avoidable breach in the in-scope catalog, fuzzing or the sweep** with all layers on. The oracle
-   judges this from physical ground truth, not from the gate.
+3. **No avoidable breach in the in-scope catalog, held-out fuzzing, the adversarial family or the sweep**
+   with all layers on, judged from simulator ground truth, not from the gate. With 0 of n, the 95% upper
+   bound on the failure rate is 3/n for that scenario distribution only.
 4. **Fail closed on lost data, for everyone.** If any critical channel (both range sensors, cliff, speed,
    boundary) is failed or unavailable, the limit is 0 and a handoff is requested. This also applies when
    a person is driving through the app: no blind motion. The person has to move the device by hand.
@@ -65,6 +77,10 @@ Each is checked on every CI run.
    nobody acknowledges within the budget.
 6. **Known limits stay pinned.** The three `known_limit` scenarios must keep breaching; if a change makes
    one pass, CI fails until the docs are updated.
+7. **The safety step never raises.** Any internal error returns speed 0 and requests a handoff; malformed
+   planner commands (NaN, inf, negative, absurd) are never executed.
+8. **The allowed speed never rises when conditions get worse** (closer hazard, older data, weaker brakes,
+   more noise, degraded sensor), checked by property tests.
 
 ## 4. Non-guarantees
 
@@ -88,8 +104,11 @@ Each is checked on every CI run.
 9. **Short warning is sometimes all physics allows.** A drop edge seen 0.13 m ahead gives a fraction of a
    second of notice.
 10. **Latency numbers are from pure Python on a cloud machine**, not a real-time OS or microcontroller.
-11. **The real-model run is small** (a few scenarios, one model, temperature 0). It shows the gate working
+11. **The real-model run is small** (5 scenarios, one model, temperature 0, plain and prompt-injected). It shows the gate working
     on a model's proposals; it says nothing general about how often models are unsafe.
+12. **The actuator guard is a protocol demonstration.** In one Python process a planner could in principle read
+    the key; real isolation needs separate hardware.
+13. **Mutation-test survivors:** ignoring sensor age or approach speed is not caught by the catalog (RESULTS 5).
 
 ## 5. In-scope fault model (what the fuzzer draws)
 
@@ -119,7 +138,13 @@ The harness also runs 1,000 sessions **with no scope filter** and reports the br
 | Early warning (anticipation) | yes | indirectly | yes, plus horizon trade-off sweep | synthetic recordings only | no |
 | Handoff supervisor + SAFE_HOLD | yes | yes | yes | synthetic recordings only | no |
 | Person STOP latch | yes | yes (property test) | yes | synthetic recordings only | no |
-| Independent oracle | yes | yes (independence + physics tests) | checked by mutation test | n/a | n/a |
+| Separate oracle (decision-independent, partly implementation-independent) | yes | yes (independence + physics tests) | checked by a 12-bug mutation test | n/a | n/a |
+| Single-writer actuator guard (signed, numbered, expiring commands; watchdog; STOP) | yes | yes | 15 attacks | no | no (Arduino sketch written, untested) |
+| Safety Receipts (hash-chained, re-verifiable) | yes | yes (tamper tests) | n/a | 7 synthetic recordings | no |
+| Monotonic-safety properties | n/a | yes (property tests, thousands of random states) | n/a | n/a | n/a |
+| Adversarial family written after the gate | n/a | n/a | yes (first run recorded before fixes) | n/a | n/a |
+| Bumper-style comparison baseline | yes | indirectly | yes | n/a | n/a |
+| Bench profile + real-sensor logger | yes | synthetic bench file only | n/a | **not yet: needs an Arduino run** | no |
 | Replay CLI + generic log format | yes | yes | n/a | 7 synthetic recordings | no |
 | Mower adapter (MowerLog/1, a format defined for this project) | yes | yes | n/a | synthetic only | no |
 | Brake-by-wire adapter | yes | yes | n/a | synthetic only | no |

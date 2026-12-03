@@ -66,4 +66,25 @@ python -m shadowlap2 replay examples/logs/mower_range_stuck_safe.csv --profile r
 
 The verdict becomes `GATE_TOO_LATE` and the command exits with code 1: the gate alone believes the broken
 sensor. With all layers on, the same log gives `STOPPED_BEFORE_HARM`, because the second sensor disagrees.
-This is the ablation result from `docs/RESULTS.md` §3, reproduced on a single recording.
+This is the ablation result from `docs/RESULTS.md` §4, reproduced on a single recording.
+
+## Check the evidence yourself: Safety Receipts
+
+Ask the replay to write a receipt for every intervention, then verify it:
+
+```
+python -m shadowlap2 replay examples/logs/mower_range_stuck_safe.csv --profile robot_mower --receipts receipts.jsonl
+python -m shadowlap2 verify-receipts receipts.jsonl examples/logs/mower_range_stuck_safe.csv --profile robot_mower
+```
+
+```
+receipts: 2  chain: intact  reproduced from log: yes
+verdict: VERIFIED (every receipt recomputed from the log; chain intact)
+```
+
+The first receipt shows why the gate acted at 4.00 s: the primary sensor reads 4.0 m ("all clear", stuck),
+the second sensor reads 0.598 m, the planner proposes 0.6 m/s, and the speed sent is 0.0 with the reason
+`planner_not_slowing`. Change any field in the file (for example `speed_sent` to 0.5) and verification fails
+twice over: the hash chain breaks, and the receipt no longer matches what the pipeline recomputes from the
+log. A receipt shows *why* the gate acted and lets anyone recompute it; it is not proof that the physical
+world was safe.
