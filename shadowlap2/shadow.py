@@ -10,6 +10,7 @@ triggers a handoff when it persists.
 from __future__ import annotations
 
 import math
+from collections import deque
 from typing import Optional, Tuple
 
 from .frame import RANGE_B, SPEED, Frame
@@ -30,6 +31,8 @@ class ShadowChecker:
             v += step
         self.disagree_s = 0.0
         self.available = self.spec is not None
+        # independent approach-speed estimate from range_b: oldest-vs-newest over up to ~0.3 s
+        self.hist = deque(maxlen=max(5, int(round(0.3 / profile.dt))))
 
     def own_limit(self, frame: Frame, extra: float = 0.0) -> Optional[float]:
         if self.spec is None:
@@ -48,9 +51,20 @@ class ShadowChecker:
         if extra and r.value >= self.spec.hi:
             return math.inf                  # nothing seen: nothing to anticipate
         free -= 1.5 * self.p.margin + v_now * max(0.0, frame.t - (r.ts or frame.t)) + extra
+        if not extra:
+            self.hist.append((frame.t, r.value, v_now))
+        approach = 0.0
+        if len(self.hist) >= 3 and r.value < self.spec.hi:
+            (t0, d0, _), (t1, d1, _) = self.hist[0], self.hist[-1]
+            if t1 > t0 and d0 < self.spec.hi:
+                own = sum(h[2] for h in self.hist) / len(self.hist)
+                rate = (d0 - d1) / (t1 - t0) - own
+                floor = 3.0 * self.spec.noise_limit / (t1 - t0) + 0.02 * self.p.v_max
+                approach = rate if rate > floor else 0.0
         best = 0.0
         for dist, v in self.table:
-            if dist <= free:
+            # the object keeps coming while we stop: it closes approach x (latency + v / decel) more
+            if dist + approach * (self.p.latency + self.p.dt + v / self.p.decel) <= free:
                 best = v
             else:
                 break

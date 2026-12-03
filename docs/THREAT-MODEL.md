@@ -58,8 +58,9 @@ Each is checked on every CI run.
 2. **The shadow checker cannot actuate.** Switching it on can only lower the speed (`test_shadow_cannot_raise_speed`).
 3. **No avoidable breach in the in-scope catalog, fuzzing or the sweep** with all layers on. The oracle
    judges this from physical ground truth, not from the gate.
-4. **Fail closed on lost data.** A critical channel that is failed or unavailable gives a limit of 0 (no
-   motion) and a handoff request.
+4. **Fail closed on lost data, for everyone.** If any critical channel (both range sensors, cliff, speed,
+   boundary) is failed or unavailable, the limit is 0 and a handoff is requested. This also applies when
+   a person is driving through the app: no blind motion. The person has to move the device by hand.
 5. **Safety does not depend on the person.** The device stops before the alert, and stays stopped if
    nobody acknowledges within the budget.
 6. **Known limits stay pinned.** The three `known_limit` scenarios must keep breaching; if a change makes
@@ -98,10 +99,13 @@ Defined in code at `redteam/generate.py:in_scope`. Out of scope:
 - both range sensors faulty at once while one of the faults looks normal;
 - an obstacle only one range sensor can see, while that sensor fails in a way that looks normal;
 - wheel-speed or boundary faults that look normal (bias, stuck "safe", stale but stamped fresh);
+- a value `stuck` on a single, non-redundant sensor (cliff, speed, boundary), or on the only range sensor
+  that can see an obstacle: if it sticks at the sensor's saturation it looks exactly like "nothing within
+  range" (found by the fuzzer, seed 2507);
 - real brakes weaker than the profile assumes.
 
-The harness also runs 1,000 sessions **with no scope filter** and reports the breaches honestly
-(`docs/RESULTS.md` §5).
+The harness also runs 1,000 sessions **with no scope filter** and reports the breaches honestly, plus a
+**held-out** in-scope set whose seeds were never used during development (`docs/RESULTS.md` §5).
 
 ## 6. Status table
 

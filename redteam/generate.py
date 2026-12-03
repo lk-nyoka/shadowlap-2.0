@@ -47,7 +47,9 @@ def in_scope(sc) -> bool:
     the same time with faults that look normal; (3) real brakes weaker than the
     profile assumes; (4) wheel-speed faults that look normal (bias, delayed_hidden).
     """
-    looks_normal = {"stuck_safe", "delayed_hidden", "bias"}
+    # "stuck" counts here too: a value stuck at the sensor's saturation (e.g. a boundary sensor at its 5 m
+    # maximum) is indistinguishable from "nothing within range" - the same as stuck_safe.
+    looks_normal = {"stuck_safe", "delayed_hidden", "bias", "stuck"}
     if sc.true_decel is not None and sc.true_decel < sc.prof().decel:
         return False
     chans = {}

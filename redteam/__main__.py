@@ -48,7 +48,18 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="python -m redteam")
     ap.add_argument("--quick", action="store_true", help="smaller sample sizes (CI matrix)")
     ap.add_argument("--no-write", action="store_true", help="run the checks but do not rewrite docs/RESULTS.md")
+    ap.add_argument("--rerender", action="store_true",
+                    help="rebuild docs/RESULTS.md from results/results-full.json and the latest results/gemini.json")
     a = ap.parse_args(argv)
+    if a.rerender:
+        with open(os.path.join(ROOT, "results", "results-full.json"), encoding="utf-8") as f:
+            R = json.load(f)
+        gem = os.path.join(ROOT, "results", "gemini.json")
+        R["gemini"] = json.load(open(gem, encoding="utf-8")) if os.path.exists(gem) else None
+        with open(os.path.join(ROOT, "docs", "RESULTS.md"), "w", encoding="utf-8") as f:
+            f.write(report.render(R))
+        print(report.headline(R))
+        return 1 if R["problems"] else 0
     mode = "quick" if a.quick else "full"
     n = SIZES[mode]
     t0 = time.time()
@@ -62,6 +73,12 @@ def main(argv=None):
     step(f"fuzz: {n['fuzz']} in-scope sessions, guarded and baseline")
     fz = run_fuzz(n["fuzz"], "in", ("guarded", "baseline"))
     R["fuzz"] = fuzz_summary(fz, ("guarded", "baseline"))
+    step(f"fuzz: {n['fuzz']} held-out set 1 sessions (used once during development, then fixes)")
+    R["fuzz_holdout1"] = fuzz_summary(run_fuzz(n["fuzz"], "in", ("guarded", "baseline"), start=1_000_001),
+                                      ("guarded", "baseline"))
+    step(f"fuzz: {n['fuzz']} HELD-OUT set 2 sessions (seeds never used while developing)")
+    R["fuzz_holdout"] = fuzz_summary(run_fuzz(n["fuzz"], "in", ("guarded", "baseline"), start=2_000_001),
+                                     ("guarded", "baseline"))
     step(f"fuzz: {n['fuzz_any']} sessions with no scope filter (includes out-of-scope faults)")
     R["fuzz_any"] = fuzz_summary(run_fuzz(n["fuzz_any"], "any", ("guarded", "baseline"), start=500_001),
                                  ("guarded", "baseline"))
@@ -87,6 +104,8 @@ def main(argv=None):
     problems = catalog_checks(R["catalog"])
     if R["fuzz"]["guarded"]["sessions_with_avoidable_breach"]:
         problems.append(f"in-scope fuzz breached: seeds {R['fuzz']['guarded']['failing_seeds']}")
+    if R["fuzz_holdout"]["guarded"]["sessions_with_avoidable_breach"]:
+        problems.append(f"held-out set 2 breached: seeds {R['fuzz_holdout']['guarded']['failing_seeds']}")
     if R["fuzz"].get("missed_handoff"):
         problems.append(f"fuzz: {R['fuzz']['missed_handoff']} sessions refused motion with no person alerted")
     bad_sweep = [(s["speed"], s["gap"], s["fault"]) for s in R["sweep"] if s["guarded"]["avoidable"]]
@@ -103,7 +122,9 @@ def main(argv=None):
     R["manifest"] = {"git_commit": git_commit(), "python": platform.python_version(),
                      "platform": f"{platform.system()} {platform.machine()}",
                      "pinned_sha256_16": {p: sha(p) for p in PINNED},
-                     "seeds": "catalog 1000+i; fuzz 1..N (in-scope), 500001.. (any); normal 10000001+i; sweep from grid",
+                     "seeds": "catalog 1000+i; fuzz 1..N (in-scope, used in development), 1000001.. (held-out set 1), "
+                              "2000001.. (held-out set 2), "
+                              "500001.. (any); normal 10000001+i; sweep from grid",
                      "runtime_s": round(time.time() - t0, 1)}
 
     if not a.no_write:

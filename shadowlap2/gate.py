@@ -28,6 +28,8 @@ class BoundaryGate:
         self.closing = 0.0
 
     def limit(self, health: HealthReport, *, person_in_control: bool = False) -> Tuple[float, List[str]]:
+        """Highest provably safe speed. The same limits apply when a person is in control:
+        with a critical sensor unavailable, nobody may drive the device remotely (no blind motion)."""
         p = self.p
         reasons: List[str] = []
         degraded = health.overall != OK
@@ -38,9 +40,15 @@ class BoundaryGate:
         decel = min(p.decel, health.decel_estimate)
         ch = health.channels
 
+        # no blind motion: if any critical sensor is unusable, nobody (planner or person) may move the device
+        for name, spec in p.sensors.items():
+            c = ch.get(name)
+            if spec.critical and (c is None or c.status == FAILED):
+                return 0.0, reasons + [f"{name}:unavailable"]
+
         sp = ch.get(SPEED)
         v_now = sp.value if (sp and sp.value is not None) else None
-        if v_now is None and not person_in_control:
+        if v_now is None:
             return 0.0, reasons + ["speed:unavailable"]
         v_now = v_now or 0.0
 
@@ -51,8 +59,7 @@ class BoundaryGate:
         # forward obstacle
         if RANGE_A in p.sensors:
             if unusable(RANGE_A):
-                if not person_in_control:
-                    return 0.0, reasons + ["range_a:unavailable"]
+                return 0.0, reasons + ["range_a:unavailable"]
             else:
                 c = ch[RANGE_A]
                 d = c.value
@@ -60,7 +67,7 @@ class BoundaryGate:
                 # motion explains, measured over ~0.3 s so single-sample noise cannot trigger it
                 self.hist.append((health_t(health), d, v_now))
                 self.closing = 0.0
-                if len(self.hist) == self.hist.maxlen:
+                if len(self.hist) >= 3:          # start estimating from 3 samples, full window after ~0.3 s
                     (t0, d0, _), (t1, d1, _) = self.hist[0], self.hist[-1]
                     if t1 > t0:
                         own = sum(h[2] for h in self.hist) / len(self.hist)
@@ -81,8 +88,7 @@ class BoundaryGate:
         # drop / cliff ahead
         if CLIFF in p.sensors:
             if unusable(CLIFF):
-                if not person_in_control:
-                    return 0.0, reasons + ["cliff:unavailable"]
+                return 0.0, reasons + ["cliff:unavailable"]
             elif ch[CLIFF].value > p.cliff_drop:
                 return 0.0, reasons + ["cliff:drop_ahead"]
             else:
@@ -96,8 +102,7 @@ class BoundaryGate:
         # hard boundary (boundary wire, geofence, stop line)
         if BOUNDARY in p.sensors:
             if unusable(BOUNDARY):
-                if not person_in_control:
-                    return 0.0, reasons + ["boundary:unavailable"]
+                return 0.0, reasons + ["boundary:unavailable"]
             else:
                 c = ch[BOUNDARY]
                 v_b = max_speed_for_distance(c.value - margin - v_now * c.age, p.latency + p.dt, decel)

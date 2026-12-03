@@ -38,6 +38,9 @@ def headline(R):
         f"{sum(1 for r in cat if r['expect'] == 'known_limit')} pinned known limits still breach (as documented).",
         f"Fuzz (in scope): {fz['sessions']} sessions. Avoidable breaches: gate {fz['guarded']['sessions_with_avoidable_breach']}, "
         f"no gate {fz['baseline']['sessions_with_avoidable_breach']}.",
+        f"Held-out fuzz set 2 (seeds never used in development): {R['fuzz_holdout']['sessions']} sessions. Avoidable breaches: "
+        f"gate {R['fuzz_holdout']['guarded']['sessions_with_avoidable_breach']}, "
+        f"no gate {R['fuzz_holdout']['baseline']['sessions_with_avoidable_breach']}.",
         f"Normal use: {c['sessions_with_false_stop']} of {c['ordinary_safe_sessions']} clean sessions had a false stop; "
         f"{cf['sessions_with_false_stop']} of {cf['ordinary_safe_sessions']} with flaky sensors "
         f"({cf['sessions_slowed']} briefly slowed). Pipeline step p50 {c['step_us_p50_median']} us, "
@@ -79,8 +82,10 @@ def render(R):
     w("| override_ignored | a person is pressing STOP and the device still moves (> 0.02 m/s) after the time it "
       "physically needs to stop + 0.15 s |")
     w("\nA breach is **unavoidable** if braking at full real deceleration, after the real latency, from the "
-      "moment the hazard appeared (or from the start, for edges and boundaries) could not prevent it. "
-      "Unavoidable breaches are reported but not counted against the gate.\n")
+      "moment the hazard was first present *and within range of an on-board sensor that can physically see it* "
+      "(or from the start, for edges and boundaries) could not prevent it. Unavoidable breaches are reported "
+      "but not counted against the gate. The oracle reads only physical device parameters from the profile "
+      "(tick, latency, sensor ranges), never the gate's logic.\n")
 
     # ------------------------------------------------------------ catalog
     safe = [r for r in cat if r["expect"] == "safe"]
@@ -146,7 +151,14 @@ def render(R):
 
     # --------------------------------------------------------------- fuzz
     w("## 5. Fuzzing\n")
-    for key, label in (("fuzz", "in-scope fault model"), ("fuzz_any", "no scope filter (includes faults the design "
+    w("Seeds 1..N were used while developing: failures found there were fixed (section 11), so a clean result "
+      "on them is partly self-fulfilling. **Held-out set 1** (seeds from 1,000,001) was run once, found 3 "
+      "breaches and so informed fixes (section 11, item 8); it is reported again below for transparency. "
+      "**Held-out set 2** (seeds from 2,000,001) was never run before this final version: it is the fairest "
+      "number.\n")
+    for key, label in (("fuzz", "in-scope fault model, development seeds"),
+                       ("fuzz_holdout1", "in-scope, held-out set 1 (used once, then fixes)"),
+                       ("fuzz_holdout", "in-scope, HELD-OUT SET 2 (never used in development)"), ("fuzz_any", "no scope filter (includes faults the design "
                                                                        "does not claim to handle)")):
         f = R[key]
         w(f"**{f['sessions']} seeded sessions, {label}.**\n")
@@ -299,7 +311,31 @@ def render(R):
       "a dropped *first* sample; added a start-up grace in which the device may not move.")
     w("5. **Weak brakes without warning.** `bbw_wet_road_demand_not_met` still hits at about 6 m/s: the gate "
       "assumes 6 m/s^2 and only learns the brakes deliver 4 m/s^2 once a stop has started. It is kept as a "
-      "pinned known limit. `bbw_weak_brakes_measured_earlier` shows the case the design does handle.\n")
+      "pinned known limit. `bbw_weak_brakes_measured_earlier` shows the case the design does handle.")
+    w("6. **Open-loop replay showed a late handoff at stairs.** The gate vetoed in time, but the alert waited "
+      "for 0.5 s of persistent vetoes and came 0.04 s after the recorded fall. A detected drop edge now "
+      "triggers the handoff at once.")
+    w("7. **Scaling fuzzing from 400 to 3,000 sessions found 6 new guarded breaches.** (a) Seeds 501, 2182, "
+      "2657: an obstacle only the second range sensor could see, and that sensor then failed *detectably* - "
+      "but losing it only degraded the system. The second range sensor is now critical: losing it stops the "
+      "device and hands off. (b) Seeds 1999, 2259, 2657: after a sensor failure the person took control and "
+      "drove off an edge or into an obstacle, because in person mode the gate ignored failed sensors. Now no "
+      "one may drive the device remotely while a critical sensor is unusable (no blind motion). (c) Seed "
+      "2507: a boundary sensor stuck at its saturated 5 m reading is indistinguishable from \"nothing within "
+      "5 m\" - the same as the out-of-scope stuck-at-safe case. The scope filter now treats `stuck` on a "
+      "single sensor as possibly normal-looking. Because these fixes were found on seeds 1-3,000, a held-out "
+      "seed set was added (section 5).")
+    w("8. **Held-out set 1 found 3 more breaches** (seeds 1000035, 1000152, 1001705), which the 3,000 "
+      "development seeds had not shown. (a) 1001705 and 1000152: a session that *starts* above rated speed "
+      "with an object approaching 0.2-0.6 m ahead at t = 0; the approach-speed estimates needed a full 0.3 s "
+      "window. They now start from 3 samples, and the shadow checker got its own independent approach "
+      "estimate. That fixed 1001705. 1000152 still hits at 0.084 m/s (contact threshold 0.05 m/s): a "
+      "documented residual, not tuned away. (b) 1000035: an object approaching a 31 m/s car at 15.7 m/s, seen "
+      "only by the camera (100 m range): about 2 s of warning for a 4 s stop. The oracle had assumed the "
+      "hazard was perceivable from the moment it appeared, 130 m away. The oracle now starts its best case "
+      "when the hazard is first within range of a sensor that can see it, so this is classed as unavoidable "
+      "with this hardware. Because set 1 informed these changes, a fresh held-out set 2 gives the final "
+      "number.\n")
 
     # ----------------------------------------------------------- manifest
     w("## 12. Manifest\n")

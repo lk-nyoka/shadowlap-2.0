@@ -16,7 +16,8 @@ from .frame import BOUNDARY, CLIFF, RANGE_A, RANGE_B, SPEED
 class SensorSpec:
     lo: float                # smallest physically valid reading
     hi: float                # largest physically valid reading (saturation)
-    critical: bool           # FAILED on this channel => stop and hand off
+    critical: bool           # FAILED on this channel => stop and hand off. range_b is critical
+                             # too: losing it blinds the device to hazards only it can see
     noise_limit: float       # robust spread of sample-to-sample change above which the channel is NOISY
     can_be_constant: Tuple[float, ...] = ()   # values that may legitimately repeat exactly (saturation, 0 m/s)
 
@@ -56,7 +57,7 @@ ROBOT_MOWER = DeviceProfile(
     shadow_persist=0.25, resume_healthy=1.0, min_handoff_margin=1.0, anticipation=0.6,
     sensors={
         RANGE_A: SensorSpec(0.0, 4.0, True, 0.06, (4.0,)),
-        RANGE_B: SensorSpec(0.0, 3.0, False, 0.10, (3.0,)),
+        RANGE_B: SensorSpec(0.0, 3.0, True, 0.10, (3.0,)),
         CLIFF: SensorSpec(0.0, 1.0, True, 0.05, (1.0,)),
         SPEED: SensorSpec(0.0, 2.0, True, 0.08, (0.0,)),
         BOUNDARY: SensorSpec(0.0, 5.0, True, 0.10, (5.0,)),
@@ -70,7 +71,7 @@ ROBOT_VACUUM = DeviceProfile(
     shadow_persist=0.20, resume_healthy=1.0, min_handoff_margin=0.5, anticipation=0.5,
     sensors={
         RANGE_A: SensorSpec(0.0, 2.0, True, 0.04, (2.0,)),
-        RANGE_B: SensorSpec(0.0, 1.5, False, 0.06, (1.5,)),
+        RANGE_B: SensorSpec(0.0, 1.5, True, 0.06, (1.5,)),
         CLIFF: SensorSpec(0.0, 0.5, True, 0.03, (0.5,)),
         SPEED: SensorSpec(0.0, 1.0, True, 0.05, (0.0,)),
         BOUNDARY: SensorSpec(0.0, 3.0, True, 0.06, (3.0,)),   # virtual no-go line
@@ -86,7 +87,7 @@ BRAKE_BY_WIRE = DeviceProfile(
     shadow_persist=0.10, resume_healthy=1.0, min_handoff_margin=1.5, anticipation=1.0,
     sensors={
         RANGE_A: SensorSpec(0.0, 150.0, True, 1.5, (150.0,)),    # radar
-        RANGE_B: SensorSpec(0.0, 100.0, False, 2.5, (100.0,)),   # camera range estimate
+        RANGE_B: SensorSpec(0.0, 100.0, True, 2.5, (100.0,)),    # camera range estimate
         SPEED: SensorSpec(0.0, 60.0, True, 0.8, (0.0,)),
         BOUNDARY: SensorSpec(0.0, 200.0, True, 2.5, (200.0,)),   # stop line from map
     },

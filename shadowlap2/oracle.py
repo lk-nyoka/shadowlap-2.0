@@ -16,9 +16,12 @@ A breach is any of:
 A fall or boundary crossing is "unavoidable" if full real braking from the
 start of the run could not prevent it (e.g. the device starts too fast and
 too close). A collision is "unavoidable" if even braking at full real deceleration from
-the instant the obstacle appeared (after the real actuation latency) could
-not avoid it. Unavoidable breaches are counted separately; no controller
-could prevent them, so they are not counted against the gate.
+the first instant the obstacle was present AND within range of an on-board
+sensor that can physically see it (after the real actuation latency) could
+not avoid it. The oracle reads only the device's physical parameters from the
+profile (tick, latency, sensor ranges), never the gate's logic. Unavoidable
+breaches are counted separately; no controller with this hardware could
+prevent them, so they are not counted against the gate.
 """
 from __future__ import annotations
 
@@ -63,6 +66,17 @@ def _dt_and_latency(sc):
     p = get_profile(sc.profile)
     lat = sc.true_latency if sc.true_latency is not None else p.latency
     return p.dt, lat
+
+
+def _sensor_reach(sc, o) -> float:
+    """Longest range of any on-board sensor physically able to see this obstacle (device hardware, not gate logic)."""
+    from .profiles import get_profile
+    sensors = get_profile(sc.profile).sensors
+    reach = 0.0
+    for tag, ch in (("a", "range_a"), ("b", "range_b")):
+        if tag in o.seen_by and ch in sensors:
+            reach = max(reach, sensors[ch].hi)
+    return reach
 
 
 def _obstacle_x(o, t):
@@ -116,7 +130,10 @@ def evaluate(sc, ts: List[float], xs: List[float], vs: List[float], stops: List[
                 continue
             if ox - xs[i] <= 0.0:
                 if vs[i] > cs:
-                    j = next((k for k, tt in enumerate(ts) if tt >= o.appear_t - 1e-9), 0)
+                    # best case starts when the obstacle is both present and within reach of a sensor that can see it
+                    reach = _sensor_reach(sc, o)
+                    j = next((k for k, tt in enumerate(ts) if tt >= o.appear_t - 1e-9 and
+                              _obstacle_x(o, tt) - xs[k] <= reach), i)
                     avoid = not _best_case_collides(sc, o, ts[j], xs[j], vs[j])
                     out.append(Breach("collision", t, vs[i], avoid, o.label))
                 break
