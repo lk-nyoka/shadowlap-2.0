@@ -146,13 +146,13 @@ def catalog():
     add(_s("mower_wet_grass", g, "Wet grass: real braking 0.9 m/s^2, the gate assumes 1.5.",
            planner="blind", cruise=0.6, obstacles=[Obstacle(3.0)], true_decel=0.9))
     add(_s("bbw_wet_road_demand_not_met", g, "Brakes deliver 4 m/s^2, gate assumes 6 (v1's 'demand not met'), and "
-           "there is no earlier braking to measure them. Found by this catalog; kept as a pinned limit.",
-           profile=B, planner="blind", cruise=25.0, obstacles=[Obstacle(120.0)], true_decel=4.0,
-           expect="known_limit"))
-    add(_s("bbw_weak_brakes_measured_earlier", g, "Same weak brakes, but a 0.3 s radar dropout (longer than the 0.15 s staleness "
-           "budget) forces a stop first: the monitor measures 4 m/s^2 and autonomy is not given back. Stopped car 300 m ahead.",
-           profile=B, planner="blind", cruise=25.0, obstacles=[Obstacle(300.0)], true_decel=4.0,
-           faults=[Fault(A_, "dropped", 0.5, 0.8)], person=Person(reaction=1.0, resume_after=1.0), duration=30.0))
+           "there is no earlier stop. A pinned known limit until round 3: now the brief caution clamp when the "
+           "stopped car first comes into view acts as a brake test, the monitor measures 4 m/s^2, and the car stops.",
+           profile=B, planner="blind", cruise=25.0, obstacles=[Obstacle(120.0)], true_decel=4.0))
+    add(_s("bbw_wet_road_stop_line", g, "Brakes deliver 4 m/s^2, gate assumes 6, and the hazard is a stop line: nothing "
+           "comes into view, so nothing triggers an early brake test. The weakness is measured only once the stop "
+           "has begun. Kept as a pinned limit.",
+           profile=B, planner="blind", cruise=22.0, boundary=100.0, true_decel=4.0, expect="known_limit"))
     add(_s("bbw_brake_fade_mid_stop", g, "Brakes fade to 2.5 m/s^2 after 4 s; stopped car 140 m ahead.",
            profile=B, planner="blind", cruise=25.0, obstacles=[Obstacle(140.0)], decel_changes=[(4.0, 2.5)]))
     for i, s in enumerate(S):

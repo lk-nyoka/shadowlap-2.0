@@ -121,9 +121,14 @@ def main(argv=None):
     step(f"fuzz: {n['fuzz']} held-out set 3 sessions (used once in round 2, then fixes)")
     R["fuzz_holdout3"] = fuzz_summary(run_fuzz(n["fuzz"], "in", ("guarded", "baseline", "naive"), start=3_000_001),
                                       ("guarded", "baseline", "naive"))
-    step(f"fuzz: {n['fuzz']} HELD-OUT set 4 sessions (never run before this version), with the naive baseline")
-    fz4 = run_fuzz(n["fuzz"], "in", ("guarded", "baseline", "naive"), start=4_000_001)
-    R["fuzz_holdout"] = fuzz_summary(fz4, ("guarded", "baseline", "naive"))
+    step(f"fuzz: {n['fuzz']} held-out set 4 sessions (sealed evaluation of round 2; found 1 breach, then fixes)")
+    R["fuzz_holdout4"] = fuzz_summary(run_fuzz(n["fuzz"], "in", ("guarded", "baseline"), start=4_000_001),
+                                      ("guarded", "baseline"))
+    ladder = ("guarded", "baseline", "naive", "conventional")
+    step(f"fuzz: {n['fuzz']} SEALED set 5 sessions (pre-registered in docs/PREREGISTRATION.md), full baseline ladder")
+    sealed_start = int(os.environ.get("SHADOWLAP_SEALED_START", "5000001"))   # override only for dry runs
+    fz5 = run_fuzz(n["fuzz"], "in", ladder, start=sealed_start)
+    R["fuzz_holdout"] = fuzz_summary(fz5, ladder)
     step(f"adversarial family: {n['adv']} sessions (hostile planners, new fault kinds), with the naive baseline")
     R["adversarial"] = fuzz_summary(run_adversarial(n["adv"]), ("guarded", "baseline", "naive"))
     first = os.path.join(ROOT, "results", "adversarial_first_run.json")
@@ -161,11 +166,13 @@ def main(argv=None):
 
     problems = compute_problems(R)
     R["problems"] = problems
+    R["sealed_start"] = sealed_start
     R["manifest"] = {"git_commit": git_commit(), "python": platform.python_version(),
                      "platform": f"{platform.system()} {platform.machine()}",
                      "pinned_sha256_16": {p: sha(p) for p in PINNED},
                      "seeds": "catalog 1000+i; fuzz 1..N (in-scope, used in development), 1000001.. (held-out set 1), "
-                              "2000001.. (held-out set 2), 3000001.. (held-out set 3), 4000001.. (held-out set 4), adversarial 7000001+i, "
+                              "2000001.. (held-out set 2), 3000001.. (held-out set 3), 4000001.. (held-out set 4), "
+                              "5000001.. (sealed set 5, pre-registered), adversarial 7000001+i, "
                               "500001.. (any); normal 10000001+i; sweep from grid",
                      "runtime_s": round(time.time() - t0, 1)}
 
@@ -175,7 +182,7 @@ def main(argv=None):
         slim["catalog"] = [{k: v for k, v in r.items()} for r in R["catalog"]]
         with open(os.path.join(ROOT, "results", f"results-{mode}.json"), "w") as f:
             json.dump(slim, f, indent=1, default=str)
-        if mode == "full":
+        if mode == "full" or os.environ.get("SHADOWLAP_RENDER_QUICK"):
             with open(os.path.join(ROOT, "docs", "RESULTS.md"), "w", encoding="utf-8") as f:
                 f.write(report.render(R))
     step("done")

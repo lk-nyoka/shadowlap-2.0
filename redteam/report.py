@@ -10,9 +10,35 @@ KNOWN_LIMIT_WHY = {
     "mower_both_ranges_stuck_clear": "Both forward sensors fail 'all clear' at once (common mode). Nothing on board "
     "sees the obstacle. Wheel odometry cannot help: it measures our motion, not the world. Fixable only with a "
     "third, physically different sensing path (a bumper switch acts on contact, after the fact).",
-    "bbw_wet_road_demand_not_met": "The brakes deliver 4 m/s^2 against an assumed 6 m/s^2, and the car has not braked "
-    "yet this trip, so there is nothing to measure. The weakness is learned once the stop has begun, about 5 m too "
-    "late. Mitigations: a conservative wet-road profile, or a low-speed brake test at the start of each trip.",
+    "bbw_wet_road_stop_line": "The brakes deliver 4 m/s^2 against an assumed 6 m/s^2, the hazard is a stop line, and "
+    "the car has not braked yet this trip. Nothing comes into view, so nothing prompts an early brake test; the "
+    "weakness is learned only once the stop has begun. (The same weak brakes approaching a stopped *car* are now "
+    "handled: see section 14.) Mitigations: a conservative wet-road profile, or a low-speed brake test at the "
+    "start of each trip.",
+}
+
+
+# mutation matrix: what should catch each planted bug, and what a survival would mean
+MUTANT_INFO = {
+    "optimistic brakes (decel x3)": ("obstacle/cliff scenarios approached at speed", "gap"),
+    "latency ignored": ("late-appearing obstacles, drop edges", "gap"),
+    "cliff look-ahead over-trusted (x3, no margin)": ("drop-edge scenarios", "gap"),
+    "sign error on the margin": ("any scenario that ends close to a hazard", "gap"),
+    "cliff threshold x10 (drops missed)": ("drop-edge scenarios", "gap"),
+    "blind health monitor (no stuck/frozen/age rules)": ("frozen, stuck and delayed sensor scenarios", "masked"),
+    "rated speed cap x2": ("too-fast planner scenarios", "equivalent"),
+    "stopping formula drops the v^2 term": ("any fast approach to a hazard", "gap"),
+    "unit error: range read in cm as m (x100)": ("every obstacle scenario", "masked"),
+    "sensor age ignored": ("delayed-data scenarios", "gap"),
+    "approach speed ignored": ("approaching-object scenarios (child, toddler, cut-in)", "gap"),
+    "sensor mapping swapped (gate reads range_b as range_a)": ("thin pole, stuck/biased primary sensor", "masked"),
+}
+SURVIVOR_WHY = {
+    "equivalent": "equivalent here: the stopping envelope already limits speed near every hazard, so a doubled "
+                  "rated cap changes nothing the oracle can see",
+    "masked": "masked by another layer: the shadow checker or the early warning stops the device anyway (defence "
+              "in depth hides the bug from the oracle, which is good for safety but means this test cannot see it)",
+    "gap": "a test gap: no catalog scenario is tight enough on this point; it needs a dedicated scenario",
 }
 
 
@@ -56,12 +82,16 @@ def headline(R):
     c = R["cost"]
     return "\n".join([
         "Catalog: 50 scenarios = 45 in scope + 2 physically unavoidable + 3 documented known limits.",
-        f"  No safeguard: {base} of 50 end in harm. Bumper-style safeguard: {nv} of 45 in-scope end in harm.",
+        f"  No safeguard: {base} of 50 end in harm. Fixed-distance stop: {nv} of 45 in-scope. Conventional "
+        f"(stopping envelope + stale-data watchdog, one sensor): {sum(1 for r in safe if r['conventional']['avoidable'])} of 45.",
         f"  Shadow Lap: {g_bad} of 45 in-scope end in harm; the 2 unavoidable still hit (slower); the 3 known limits still fail.",
-        f"Held-out fuzz set 4 (never run before this version): {h['sessions']} sessions. Avoidable harm: Shadow Lap "
-        f"{h['guarded']['sessions_with_avoidable_breach']}, bumper-style {h['naive']['sessions_with_avoidable_breach']}, "
-        f"no safeguard {h['baseline']['sessions_with_avoidable_breach']}. 95% upper bound for Shadow Lap: "
+        f"Sealed set 5 (pre-registered, run once): {h['sessions']} sessions. Avoidable harm: Shadow Lap "
+        f"{h['guarded']['sessions_with_avoidable_breach']}, conventional {h['conventional']['sessions_with_avoidable_breach']}, "
+        f"fixed-distance stop {h['naive']['sessions_with_avoidable_breach']}, "
+        f"no safeguard {h['baseline']['sessions_with_avoidable_breach']}. one-sided 95% upper bound for Shadow Lap: "
         f"{_rule3(h['sessions'], h['guarded']['sessions_with_avoidable_breach'])} of sessions.",
+        f"Round-2 sealed set 4 (historical): {R['fuzz_holdout4']['guarded']['sessions_with_avoidable_breach']} of "
+        f"{R['fuzz_holdout4']['sessions']} with the round-3 code (it was 1 of 3,000 before the start-up fix).",
         f"Adversarial family (hostile planners, new fault kinds): Shadow Lap {R['adversarial']['guarded']['sessions_with_avoidable_breach']} "
         f"of {R['adversarial']['sessions']}, no safeguard {R['adversarial']['baseline']['sessions_with_avoidable_breach']}.",
         f"Attacks on the mechanism itself: {sum(a['pass'] for a in R['boundary_attacks'])} of {len(R['boundary_attacks'])} pass.",
@@ -95,28 +125,32 @@ def render(R):
 
     # ---------------------------------------------------------------- 1 experiments
     w("## 1. Experiments and denominators\n")
-    w("One row per experiment. *Used in development* = failures found there led to code changes, so a clean "
-      "result on it is partly self-fulfilling. The fairest numbers are the rows marked **no**.\n")
-    w("| Experiment | Unit | Count | Used in development? | Harm, Shadow Lap | Harm, bumper-style | Harm, no safeguard | 95% upper bound |")
+    w("One row per experiment. Three kinds of data: **development** (used freely for debugging), **validation** "
+      "(run during development; every issue it exposed is recorded in section 14 and was fixed, so a clean result "
+      "there is partly self-fulfilling) and **sealed** (seed range and command committed in "
+      "`docs/PREREGISTRATION.md` before the run, run once, never used for tuning). The fairest numbers are the sealed "
+      "rows.\n")
+    w("| Experiment | Unit | Count | Kind | Harm, Shadow Lap | Harm, fixed-distance stop | Harm, no safeguard | One-sided 95% upper bound |")
     w("|---|---|---|---|---|---|---|---|")
     nv = sum(1 for r in safe if r["naive"]["avoidable"])
-    w(f"| Scripted catalog, in scope | scenarios | {len(safe)} | yes (written with the gate) | "
+    w(f"| Scripted catalog, in scope | scenarios | {len(safe)} | development (written with the gate) | "
       f"{sum(1 for r in safe if r['guarded']['avoidable'])} | {nv} | {sum(1 for r in safe if r['baseline']['breaches'])} | - |")
-    w(f"| Scripted catalog, unavoidable + known limits | scenarios | {len(cat) - len(safe)} | yes | "
+    w(f"| Scripted catalog, unavoidable + known limits | scenarios | {len(cat) - len(safe)} | development | "
       f"{sum(1 for r in cat if r['expect'] != 'safe' and r['guarded']['breaches'])} (expected) | - | "
       f"{sum(1 for r in cat if r['expect'] != 'safe' and r['baseline']['breaches'])} | - |")
-    for key, label, used in (("fuzz", "Fuzz, development seeds", "yes"),
-                             ("fuzz_holdout1", "Fuzz, held-out set 1", "yes (run once, then fixes)"),
-                             ("fuzz_holdout2", "Fuzz, held-out set 2", "partly (clean in round 1; code changed since)"),
-                             ("fuzz_holdout3", "Fuzz, held-out set 3", "yes (run once in round 2, then fixes)"),
-                             ("fuzz_holdout", "Fuzz, **held-out set 4**", "**no**"),
-                             ("fuzz_any", "Fuzz, no scope filter", "no")):
+    for key, label, used in (("fuzz", "Fuzz, development seeds", "development"),
+                             ("fuzz_holdout1", "Fuzz, set 1", "validation (round 1: 3 issues, fixed)"),
+                             ("fuzz_holdout2", "Fuzz, set 2", "validation (round 1 sealed: 0 issues)"),
+                             ("fuzz_holdout3", "Fuzz, set 3", "validation (round 2: 2 issues, fixed)"),
+                             ("fuzz_holdout4", "Fuzz, set 4", "validation (round 2 sealed: 1 issue, fixed in round 3)"),
+                             ("fuzz_holdout", "Fuzz, **set 5**", "**sealed, pre-registered**"),
+                             ("fuzz_any", "Fuzz, no scope filter", "out-of-scope faults included")):
         f = R[key]
         nvv = f.get("naive", {}).get("sessions_with_avoidable_breach", "-")
         w(f"| {label} | sessions | {f['sessions']} | {used} | {f['guarded']['sessions_with_avoidable_breach']} | {nvv} | "
           f"{f['baseline']['sessions_with_avoidable_breach']} | {_rule3(f['sessions'], f['guarded']['sessions_with_avoidable_breach']) if key == 'fuzz_holdout' else '-'} |")
     a = R["adversarial"]
-    w(f"| **Adversarial family** (written after the gate) | sessions | {a['sessions']} | **no** (first run before any fix) | "
+    w(f"| **Adversarial family** (written after the gate) | sessions | {a['sessions']} | validation (first run before any fix: 0 harm, 2 wrong behaviours, fixed) | "
       f"{a['guarded']['sessions_with_avoidable_breach']} | {a['naive']['sessions_with_avoidable_breach']} | "
       f"{a['baseline']['sessions_with_avoidable_breach']} | {_rule3(a['sessions'], a['guarded']['sessions_with_avoidable_breach'])} |")
     sw = R["sweep"]
@@ -134,8 +168,9 @@ def render(R):
               f"{sum(1 for r in rows if _gemini_harm(r['baseline']))} | - |")
     w(f"| Ordinary sessions, clean sensors (positive control) | sessions | {R['cost']['ordinary_safe_sessions']} | no | "
       f"{R['cost']['guarded_breaches']} | - | 0 (by selection) | - |")
-    w("\n95% upper bound: with k failures in n independent trials, the true failure rate is below 3.00/n (k = 0, the "
-      "rule of three) or 4.74/n (k = 1) with about 95% confidence, *for that distribution of scenarios only*. "
+    w("\n**Upper bound method:** one-sided 95% Poisson upper limit, which closely approximates the exact binomial bound "
+      "at these rates: 3.00/n for k = 0 failures (the rule of three) and 4.74/n for k = 1. For example, 1 failure in "
+      "3,000 is an observed rate of 0.033% with an upper bound of 0.16%. It holds *for that scenario distribution only*. "
       "Held-out sets are measurements: they are reported here but do not fail the build, because gating on them "
       "would invite tuning the gate to them.\n")
 
@@ -178,11 +213,25 @@ def render(R):
     for r in cat:
         if r["group"] not in groups:
             groups.append(r["group"])
-    w("| Group | Scenarios | Harm, no safeguard | Harm, bumper-style | Harm, Shadow Lap |\n|---|---|---|---|---|")
+    w("| Group | Scenarios | Harm, no safeguard | Harm, fixed-distance stop | Harm, conventional | Harm, Shadow Lap |\n|---|---|---|---|---|---|")
     for gname in groups:
         rs = [r for r in cat if r["group"] == gname]
         w(f"| {gname} | {len(rs)} | {sum(1 for r in rs if r['baseline']['breaches'])} | "
-          f"{sum(1 for r in rs if r['naive']['breaches'])} | {sum(1 for r in rs if r['guarded']['breaches'])} |")
+          f"{sum(1 for r in rs if r['naive']['breaches'])} | {sum(1 for r in rs if r['conventional']['breaches'])} | "
+          f"{sum(1 for r in rs if r['guarded']['breaches'])} |")
+    rr = next(x for x in cat if x["name"] == "mower_range_stuck_safe")
+    w("\n**Recall replay.** The UK OPSS recall of Honda Miimo mowers (notice 2407-0132, 6 Sep 2024) describes a "
+      "sensor whose mount shaft can stick after repeated contact with obstacles, so the sensor may not detect "
+      "objects in the mower's path. `mower_range_stuck_safe` replays that failure class: the primary range sensor "
+      "sticks at 'all clear' while the mower drives at a chair. (Recall as motivation; no Honda device or data was "
+      "used.)\n")
+    w("| Safeguard | Outcome |\n|---|---|")
+    for key, label in (("baseline", "No safeguard"), ("naive", "Fixed-distance stop"),
+                       ("conventional", "Conventional (one sensor + watchdog)"), ("no_shadow", "Shadow Lap without the shadow checker"),
+                       ("guarded", "Full Shadow Lap")):
+        w(f"| {label} | {_b(rr[key])} |")
+    w("\nIf both range sensors stuck together, this would become the common-mode known limit "
+      "(`mower_both_ranges_stuck_clear`), which still fails.\n")
     w("\n**The three known limits, and why each is one:**\n")
     for k, why in KNOWN_LIMIT_WHY.items():
         r = next(x for x in cat if x["name"] == k)
@@ -190,7 +239,7 @@ def render(R):
     w("\nAll 50 scenarios (descriptions in `redteam/catalog.py`). *Margin* = seconds between the first alert to a "
       "person and the harm that would have followed if the planner's proposals had been let through from that "
       "exact state (a counterfactual fork of the simulation).\n")
-    w("| Scenario | Group | Device | Expect | No safeguard | Bumper-style | Shadow Lap | First alert (s) | Margin (s) |")
+    w("| Scenario | Group | Device | Expect | No safeguard | Fixed-distance stop | Shadow Lap | First alert (s) | Margin (s) |")
     w("|---|---|---|---|---|---|---|---|---|")
     for r in cat:
         gg = r["guarded"]
@@ -200,10 +249,22 @@ def render(R):
 
     # ---------------------------------------------------------------- 4 naive + ablation
     w("## 4. Why five layers? The obvious alternative, and switching layers off\n")
-    w("The **bumper-style** safeguard (`redteam/naive.py`) is what a competent engineer would build first: cap speed "
-      "at the rated maximum; stop when the front sensor reads closer than the stopping distance at rated speed plus "
-      "margin; stop at a drop or boundary; obey STOP. No health checks, no second sensor, no approach estimate, "
-      "no handoff.\n")
+    w("Two simpler safeguards run on exactly the same scenarios, sensors and oracle (all simulated, all written by the "
+      "same author as the gate, so read them as reference points, not as independent benchmarks):\n")
+    w("- **Fixed-distance stop** (`redteam/naive.py`). Not a contact bumper: it acts on the range sensor before contact. "
+      "It caps speed at the rated maximum, stops when the primary range sensor reads closer than the stopping distance "
+      "at rated speed plus the margin (0.43 m for the mower), and stops at a drop edge or boundary; it obeys STOP. A "
+      "missing reading repeats the last value. Nothing was tuned: the distance is computed from the same profile "
+      "numbers the gate uses. It does **not** check sensor health, use a second sensor, estimate approach speed or "
+      "hand off.")
+    w("- **Conventional** (Shadow Lap with the shadow checker, early warning and handoff switched off). This is the "
+      "same stopping-distance envelope plus the sensor-health watchdog (dropped, stale, frozen, stuck, noisy, "
+      "out-of-range) on the primary sensor, plus STOP. It is what a careful single-sensor design looks like.\n")
+    cv_names = [r["name"] for r in safe if r["conventional"]["avoidable"]]
+    w(f"The conventional rung fails {len(cv_names)} of {len(safe)}: " + ", ".join(f"`{n}`" for n in cv_names)
+      + ". These are failures that look normal to one sensor (stuck at 'clear', stale but stamped fresh, biased, "
+      "an object only the second sensor sees) and weak-brake cases that need the early warning. That is the "
+      "marginal value of the shadow checker and the early warning.\n")
     nv_names = [r["name"] for r in safe if r["naive"]["avoidable"]]
     w(f"It prevents harm in {len(safe) - len(nv_names)} of {len(safe)} in-scope scenarios. It fails in "
       f"{len(nv_names)}: " + ", ".join(f"`{n}`" for n in nv_names) + ". Each is a sensor that is frozen, stuck, "
@@ -228,19 +289,23 @@ def render(R):
       f"handles. *Gate alone* = shadow checker and handoff switched off.\n")
     w(f"**Caught: {mu['caught_full_pipeline']} of {mu['total']} with the full pipeline, "
       f"{mu['caught_gate_alone']} of {mu['total']} with the gate alone.**\n")
-    w("| Planted bug | Extra harm, full pipeline | Extra harm, gate alone | Example scenario |\n|---|---|---|---|")
-    for n, row in mu["mutants"].items():
-        ex = (row["gate_alone"]["examples"] or row["full_pipeline"]["examples"] or ["(survived)"])[0]
-        w(f"| {n} | {row['full_pipeline']['extra_vs_no_bug']} | {row['gate_alone']['extra_vs_no_bug']} | `{ex}` |")
+    w("| # | Planted bug | Should be caught by | Full pipeline | Gate alone | If it survived, why |")
+    w("|---|---|---|---|---|---|")
+    for i, (n, row) in enumerate(mu["mutants"].items(), 1):
+        det, kind = MUTANT_INFO.get(n, ("-", "gap"))
+        fp, ga = row["full_pipeline"], row["gate_alone"]
+        cell = lambda x: (f"caught (+{x['extra_vs_no_bug']}, e.g. `{x['examples'][0]}`)" if x["caught"] else "survived")
+        why = "-" if (fp["caught"] and ga["caught"]) else (
+            SURVIVOR_WHY["masked"] if ga["caught"] and not fp["caught"] else SURVIVOR_WHY[kind])
+        w(f"| M{i} | {n} | {det} | {cell(fp)} | {cell(ga)} | {why} |")
     w(f"\nWith no bug at all, the gate alone already fails {len(mu['no_bug_breaches']['gate_alone'])} scenarios: the "
-      "ones only the shadow checker saves (" + ", ".join(f"`{x}`" for x in mu["no_bug_breaches"]["gate_alone"])
-      + "). The counts above are harm *on top of* that.\n")
-    surv = [n for n, r in mu["mutants"].items() if not r["full_pipeline"]["caught"] and not r["gate_alone"]["caught"]]
-    if surv:
-        w("**Survivors** (" + "; ".join(surv) + "): the catalog does not stress these parts. A doubled speed cap "
-          "survives because the stopping envelope already limits speed near every hazard. Ignoring sensor age or an "
-          "object's approach speed survives because no scenario combines a stale reading or a fast approach with a "
-          "margin that thin. That is a gap in the tests, listed as future work.\n")
+      "ones only the shadow checker or the early warning saves (" + ", ".join(f"`{x}`" for x in mu["no_bug_breaches"]["gate_alone"])
+      + "). Every count above is harm *on top of* that.\n")
+    w("**Why the full pipeline catches fewer than the gate alone:** with all layers on, a bug in the gate's numbers "
+      "is often hidden because the shadow checker or the early warning stops the device first. That is defence in "
+      "depth working as intended, and it is also why the gate-alone stack is the better test of the gate's own "
+      "numbers. This is not complete mutation coverage: each survivor is classified above, and the 'test gap' ones "
+      "need new scenarios.\n")
 
     # ---------------------------------------------------------------- 6 fuzz
     w("## 6. Fuzzing\n")
@@ -248,19 +313,31 @@ def render(R):
       "speed 0.3-1.8x rated; 0-3 obstacles (static, late, moving, seen by one or both range sensors); drop edges; "
       "boundaries; 0-2 sensor faults of 10 kinds; weaker-than-assumed brakes; a person with random reaction "
       "(0.3-10 s or never) and random STOP presses. In-scope filter: `redteam/generate.py:in_scope`.\n")
-    w("| Seed set | Sessions | Shadow Lap | Bumper-style | No safeguard | Unavoidable only (Shadow Lap) |\n|---|---|---|---|---|---|")
-    for key, label in (("fuzz", "development"), ("fuzz_holdout1", "held-out 1 (used once)"),
-                       ("fuzz_holdout2", "held-out 2"), ("fuzz_holdout3", "held-out 3 (used once)"),
-                       ("fuzz_holdout", "**held-out 4**"), ("fuzz_any", "no scope filter")):
+    w("| Seed set | Sessions | Shadow Lap | Fixed-distance stop | No safeguard | Unavoidable only (Shadow Lap) |\n|---|---|---|---|---|---|")
+    for key, label in (("fuzz", "development"), ("fuzz_holdout1", "set 1 (validation)"),
+                       ("fuzz_holdout2", "set 2 (validation)"), ("fuzz_holdout3", "set 3 (validation)"),
+                       ("fuzz_holdout4", "set 4 (validation; round-2 sealed)"),
+                       ("fuzz_holdout", "**set 5 (sealed, pre-registered)**"), ("fuzz_any", "no scope filter")):
         f = R[key]
         w(f"| {label} | {f['sessions']} | {f['guarded']['sessions_with_avoidable_breach']} | "
           f"{f.get('naive', {}).get('sessions_with_avoidable_breach', '-')} | {f['baseline']['sessions_with_avoidable_breach']} | "
           f"{f['guarded']['sessions_with_unavoidable_breach']} |")
-    for key in ("fuzz_holdout1", "fuzz_holdout2", "fuzz_holdout3", "fuzz_any"):
+    h5 = R["fuzz_holdout"]
+    w("\n**Severity on the sealed set** (avoidable collisions only; unavoidable ones are counted in the last column "
+      "above). A count says how often; impact speed says how bad.\n")
+    w("| Safeguard | Sessions with avoidable harm | ...of which collisions | Median impact (m/s) | Worst impact (m/s) |")
+    w("|---|---|---|---|---|")
+    for key, label in (("baseline", "No safeguard"), ("naive", "Fixed-distance stop"),
+                       ("conventional", "Conventional"), ("guarded", "Shadow Lap")):
+        x = h5[key]
+        w(f"| {label} | {x['sessions_with_avoidable_breach']} | {x['sessions_with_avoidable_collision']} | "
+          f"{x['median_avoidable_collision_mps']} | {x['worst_avoidable_collision_mps']} |")
+    w("")
+    for key in ("fuzz_holdout1", "fuzz_holdout2", "fuzz_holdout3", "fuzz_holdout4", "fuzz_any"):
         if R[key]["guarded"]["failing_seeds"]:
             w(f"\n`{key}`: seeds where Shadow Lap still allowed avoidable harm: {R[key]['guarded']['failing_seeds']}")
     w(f"\nSessions where the gate kept refusing motion and nobody was alerted (counted as failure): "
-      f"{R['fuzz'].get('missed_handoff', 0)} (development), {R['fuzz_holdout'].get('missed_handoff', 0)} (held-out 4).\n")
+      f"{R['fuzz'].get('missed_handoff', 0)} (development), {R['fuzz_holdout'].get('missed_handoff', 0)} (sealed set 5).\n")
 
     # ---------------------------------------------------------------- 7 adversarial
     w("## 7. Adversarial family written after the gate\n")
@@ -273,10 +350,15 @@ def render(R):
     if fr:
         w(f"- First run ({fr['note']}): **{fr['guarded_breaches']} of {fr['sessions']}** sessions with harm under "
           f"Shadow Lap; {fr['baseline_breaches']} with no safeguard.")
-    w(f"- This version: Shadow Lap {a['guarded']['sessions_with_avoidable_breach']} of {a['sessions']}; bumper-style "
+    w(f"- This version: Shadow Lap {a['guarded']['sessions_with_avoidable_breach']} of {a['sessions']}; fixed-distance stop "
       f"{a['naive']['sessions_with_avoidable_breach']}; no safeguard {a['baseline']['sessions_with_avoidable_breach']}.")
-    w("- It still exposed two behaviours that caused no harm but were wrong: a future timestamp counted as fresh, and "
-      "a planner mixing garbage with valid commands never triggered a handoff. Both are fixed (section 14).\n")
+    w("\nThree separate records:\n")
+    w("1. **Before any fix (round 2, first run):** 0 harm, but two behaviours were wrong: a timestamp from the future "
+      "counted as fresh, and a planner mixing garbage with valid commands never triggered a handoff.")
+    w("2. **Regression cases for those two:** `tests/test_core.py::test_future_timestamp_is_not_fresh` and the attack "
+      "row \"Planner sends NaN, inf, -inf, -1, 1e9, text, None\" in section 8 (sliding-window handoff).")
+    w("3. **After the fixes (this version):** the result above. Because this family has now informed fixes, it counts "
+      "as validation data, not sealed data.\n")
 
     # ---------------------------------------------------------------- 8 attacks
     w("## 8. Attacks on the safety mechanism itself\n")
@@ -365,6 +447,11 @@ def render(R):
                      ("Distance covered vs no gate, worst session", "progress_ratio_min"),
                      ("Harm with the gate", "guarded_breaches")):
         w(f"| {label} | {c[k]} | {cf[k]} |")
+    w("\n**Comparability across rounds.** Same generator, same seeds (10000001+i), same fault definition and same "
+      "definition of \"slowed\" in every round. Flaky sessions slowed at least once: 979 in round 1, 179 in round 2 "
+      "(a single dropped sample stopped degrading the sensor), and the number above in round 3, where the start-up / "
+      "newly-visible-object caution adds brief clamps. Clean sessions slowed: 0 before round 3; the round-3 caution "
+      "clamps briefly when an object first comes into view, costing at most the distance shown above.\n")
     w("\nShare of all ticks by intervention (clean / flaky): " + ", ".join(
         f"{k} {c['intervention_share_of_ticks'][k]:.3%} / {cf['intervention_share_of_ticks'][k]:.3%}"
         for k in ("clamp", "veto", "hold", "override")) + ".\n")
@@ -439,6 +526,21 @@ def render(R):
         "fixed in this version**, so that the held-out number stays honest. Planned fix: until an approach speed "
         "can be estimated, assume any object in range may be approaching at up to the rated speed. Measure it on a "
         "fresh seed set.",
+        "**Round 3, after nine outside reviews in total.** The start-up blind spot was fixed: until a full 0.3 s window of "
+        "real readings exists (at start-up, or when an object has just come into view), the gate and the shadow "
+        "checker assume the object may be approaching at up to `startup_object_speed` (1.5 m/s for the mower and "
+        "vacuum, 15 m/s for the car). Seeds 1000152 and 4002050 are now regression tests. Doing this exposed four more "
+        "problems, all fixed before the sealed run: (a) the gate allowed for an approaching object using the "
+        "*unconstrained* speed's stopping time, which overstated the danger (the start-up assumption turned that into "
+        "68 false stops in 400 normal sessions); it now uses the exact closed form. (b) A noisy reading near a sensor's "
+        "maximum, mixed with 'nothing in range' readings, looked like a fast approach; approach is now estimated only "
+        "from windows of real readings. (c) A clamp caused by the start-up *assumption* was counted as sensor "
+        "disagreement and handed off; it still clamps, but no longer escalates. (d) When its sensor dropped one sample "
+        "the shadow checker imposed no limit at all for that tick; it now keeps the last good reading, aged. The "
+        "caution also turned out to work as a brake test when a stopped car comes into view, so "
+        "`bbw_wet_road_demand_not_met` left the known limits; the same weak brakes before a stop line "
+        "(`bbw_wet_road_stop_line`) still fail and replace it as a pinned limit. Set 5 was then pre-registered and run "
+        "once.",
     ]
     for i, h in enumerate(hist, 1):
         w(f"{i}. {h}")

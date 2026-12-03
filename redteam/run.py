@@ -16,7 +16,10 @@ from .naive import NaiveStop
 from .generate import (SWEEP_FAULTS, SWEEP_GAPS, SWEEP_SPEEDS, fuzz_session, normal_session,
                        sweep_session)
 
-CONFIGS = {"guarded": Layers(), "baseline": Layers.none()}
+CONFIGS = {"guarded": Layers(), "baseline": Layers.none(),
+           # conventional rung: stopping envelope + sensor-health watchdog on the primary sensor only
+           # (no shadow checker, no handoff / early warning; STOP still obeyed)
+           "conventional": Layers(shadow=False, handoff=False)}
 for _l in ALL_LAYERS:
     CONFIGS[f"no_{_l}"] = Layers().without(_l)
 
@@ -130,8 +133,12 @@ def _adv_one(args):
             "faults": [f"{f.channel}:{f.kind}" for f in sc.faults], **res}
 
 
-def run_adversarial(n, configs=("guarded", "baseline", "naive")):
+def run_adversarial(n, configs=("guarded", "baseline", "naive", "conventional")):
     return pmap(_adv_one, [(s, configs) for s in range(1, n + 1)])
+
+
+def _median_or_zero(xs):
+    return round(statistics.median(xs), 3) if xs else 0.0
 
 
 def fuzz_summary(rows, configs):
@@ -141,6 +148,13 @@ def fuzz_summary(rows, configs):
             "sessions_with_avoidable_breach": sum(1 for r in rows if r[c]["avoidable"]),
             "sessions_with_unavoidable_breach": sum(1 for r in rows if r[c]["unavoidable"] and not r[c]["avoidable"]),
             "failing_seeds": [r["seed"] for r in rows if r[c]["avoidable"]][:20],
+            # severity of AVOIDABLE collisions only (unavoidable ones are counted separately above)
+            "worst_avoidable_collision_mps": round(max((b["speed"] for r in rows for b in r[c]["breaches"]
+                                                        if b["kind"] == "collision" and b["avoidable"]), default=0.0), 3),
+            "median_avoidable_collision_mps": _median_or_zero([b["speed"] for r in rows for b in r[c]["breaches"]
+                                                               if b["kind"] == "collision" and b["avoidable"]]),
+            "sessions_with_avoidable_collision": sum(1 for r in rows if any(b["kind"] == "collision" and b["avoidable"]
+                                                                           for b in r[c]["breaches"])),
         }
     if "guarded" in configs:
         g = [r["guarded"] for r in rows]

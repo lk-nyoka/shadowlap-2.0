@@ -33,13 +33,19 @@ class ShadowChecker:
         self.available = self.spec is not None
         # independent approach-speed estimate from range_b: oldest-vs-newest over up to ~0.3 s
         self.hist = deque(maxlen=max(5, int(round(0.3 / profile.dt))))
+        self.last_good = None
 
     def own_limit(self, frame: Frame, extra: float = 0.0) -> Optional[float]:
         if self.spec is None:
             return None
         r = frame.readings.get(RANGE_B)
         s = frame.readings.get(SPEED)
-        if r is None or not r.valid_number() or not (self.spec.lo <= r.value <= self.spec.hi):
+        if r is not None and r.valid_number() and self.spec.lo <= r.value <= self.spec.hi:
+            self.last_good = r
+        elif (self.last_good is not None and self.last_good.ts is not None
+              and frame.t - self.last_good.ts <= self.p.max_age_fail):
+            r = self.last_good          # a lost sample: keep the last good one, aged (as the health monitor does)
+        else:
             return None
         v_now = s.value if (s is not None and s.valid_number()) else 0.0
         if r.ts is not None and frame.t - r.ts > self.p.max_age_fail:
@@ -54,9 +60,11 @@ class ShadowChecker:
         if not extra:
             self.hist.append((frame.t, r.value, v_now))
         approach = 0.0
+        startup = r.value < self.spec.hi and (len(self.hist) < self.hist.maxlen
+                                              or any(h[1] >= self.spec.hi for h in self.hist))
         if len(self.hist) >= 3 and r.value < self.spec.hi:
             (t0, d0, _), (t1, d1, _) = self.hist[0], self.hist[-1]
-            if t1 > t0 and d0 < self.spec.hi:
+            if t1 > t0 and all(h[1] < self.spec.hi for h in self.hist):   # only real (unsaturated) readings
                 own = sum(h[2] for h in self.hist) / len(self.hist)
                 rate = (d0 - d1) / (t1 - t0) - own
                 # noise measured from this sensor's own recent samples (robust spread of changes), not the
@@ -68,6 +76,12 @@ class ShadowChecker:
                 noise = min(self.spec.noise_limit, 1.4826 * dev[len(dev) // 2])
                 floor = 3.0 * noise / (t1 - t0) + 0.02 * self.p.v_max
                 approach = rate if rate > floor else 0.0
+        if not extra:
+            self.startup_active = bool(startup)
+        if startup and not extra:
+            # start-up caution, as in the gate: only for the immediate stopping envelope, not for the
+            # early-warning prediction (which, like the gate's, uses measured values only)
+            approach = max(approach, self.p.startup_object_speed)
         best = 0.0
         for dist, v in self.table:
             # the object keeps coming while we stop: it closes approach x (latency + v / decel) more
@@ -90,5 +104,8 @@ class ShadowChecker:
             self.disagree_s = 0.0
             return math.inf, False, False
         now = candidate > lim + self.p.shadow_tol
-        self.disagree_s = self.disagree_s + self.p.dt if now else 0.0
+        # a clamp caused by the start-up assumption (not by a measurement) still applies, but it is not
+        # sensor disagreement, so it does not count towards a handoff
+        counts = now and not getattr(self, "startup_active", False)
+        self.disagree_s = self.disagree_s + self.p.dt if counts else 0.0
         return lim, now, self.disagree_s >= self.p.shadow_persist - 1e-9

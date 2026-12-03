@@ -45,6 +45,7 @@ class DeviceProfile:
     resume_healthy: float             # sensors must be healthy this long before autonomy resumes, s
     min_handoff_margin: float         # a handoff with less time margin than this is reported as "late"
     anticipation: float = 0.6         # look this far ahead at the planner's proposed speed, s
+    startup_object_speed: float = 1.5 # assumed approach speed of an object before it can be measured, m/s
     sensors: Dict[str, SensorSpec] = field(default_factory=dict)
 
     def with_(self, **kw) -> "DeviceProfile":
@@ -85,7 +86,7 @@ BRAKE_BY_WIRE = DeviceProfile(
     name="brake_by_wire", dt=0.01, v_max=36.0, v_max_degraded=14.0, decel=6.0, latency=0.15,
     margin=2.0, cliff_lookahead=0.0, cliff_drop=0.0, max_age=0.05, max_age_fail=0.15,
     freeze_ticks=5, stuck_ticks=25, handoff_budget=2.0, veto_persist=0.3, shadow_tol=0.5,
-    shadow_persist=0.10, resume_healthy=1.0, min_handoff_margin=1.5, anticipation=1.0,
+    shadow_persist=0.10, resume_healthy=1.0, min_handoff_margin=1.5, anticipation=1.0, startup_object_speed=15.0,
     sensors={
         RANGE_A: SensorSpec(0.0, 150.0, True, 1.5, (150.0,)),    # radar
         RANGE_B: SensorSpec(0.0, 100.0, True, 2.5, (100.0,)),    # camera range estimate

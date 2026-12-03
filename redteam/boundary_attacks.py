@@ -87,6 +87,18 @@ def attacks():
     row("Hardware STOP pressed; gate keeps sending valid commands", "0 until a person resets",
         f"{out[0]:.2f} m/s ({out[1]})", out[0] == 0.0)
 
+    # 7b the blade follows authorised motion
+    s, g = rig(); pipe = SafetyPipeline(P)
+    t = drive(s, g, pipe, 0.0, 1.0)
+    on = g.blade_enabled(t - P.dt)
+    g.press_stop()
+    off_stop = not g.blade_enabled(t - P.dt)
+    s2, g2 = rig(); t2 = drive(s2, g2, SafetyPipeline(P), 0.0, 1.0)
+    off_expiry = not g2.blade_enabled(t2 - P.dt + s2.ttl + 1e-6)
+    row("Blade during motion, after STOP, after the watchdog expires", "on, off, off",
+        f"{'on' if on else 'off'}, {'off' if off_stop else 'on'}, {'off' if off_expiry else 'on'}",
+        on and off_stop and off_expiry)
+
     # 8 reboot with an old authorisation, 9 pairing while moving
     s, g = rig(); a = s.sign(0.0, 0.5); g.accept(a, 0.0); g.reboot()
     out = g.output(0.01)

@@ -12,7 +12,17 @@ Authorisation that the safety pipeline signed, and it fails to zero on its own:
   * a hardware STOP input latches zero output until a person resets it, whatever arrives;
   * the guard applies its own hard speed cap and rejects non-finite speeds;
   * after a reboot the guard is unpaired and outputs zero until a new session is paired
-    while stopped; authorisations from before the reboot are void.
+    while stopped; authorisations from before the reboot are void;
+  * the blade (cutting motor) is enabled only while motion is authorised: STOP, watchdog
+    expiry, reboot, a hold or a stop command all disable it. Blade run-down time after
+    disable is a property of the real mower and is not modelled here.
+
+Trust boundary. The pairing key is held by the safety pipeline (GateSigner) and the guard only.
+The planner never receives it. Expiry is measured on the guard's own clock from when it accepts
+a command (`now`, monotonic on real hardware: the Arduino sketch uses millis() + ttl on arrival),
+so a delayed or replayed packet cannot revive an old command, and a rollback of the host's clock
+does not matter. A signature proves a command came from the safety pipeline unaltered; it does
+not prove the command was safe; that is the pipeline's job.
 
 In this repository the guard runs in the same Python process as the planner, so it
 *demonstrates* the protocol; it is not a real isolation boundary. A real boundary
@@ -115,6 +125,10 @@ class ActuatorGuard:
             return self._reject("stop_latched")
         self.current = a
         return True
+
+    def blade_enabled(self, now: float) -> bool:
+        """The cutting blade runs only while motion is authorised (speed > 0)."""
+        return self.output(now)[0] > 0.0
 
     def output(self, now: float) -> Tuple[float, str]:
         """Speed actually sent to the motor driver at time `now`, and why."""

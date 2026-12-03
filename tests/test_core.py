@@ -137,11 +137,12 @@ class TestHealth(unittest.TestCase):
 
 class TestGate(unittest.TestCase):
     def limit(self, **kw):
+        """Warm the monitor and gate up past the start-up caution window, then read the limit."""
         mon, gate = SensorHealthMonitor(P), BoundaryGate(P)
-        rep = None
+        out = None
         for i in range(12):
-            rep = mon.update(frame(i * P.dt, **kw), 0.5)
-        return gate.limit(rep)
+            out = gate.limit(mon.update(frame(i * P.dt, **kw), 0.5))
+        return out
 
     def test_clear_road_gives_rated_speed(self):
         lim, _ = self.limit()
