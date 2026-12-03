@@ -59,6 +59,9 @@ class SafetyPipeline:
         self.sup = HandoffSupervisor(profile, use_timer=layers.handoff, use_override=layers.override)
         self.v_min = 0.02 * profile.v_max
         self.veto_s = 0.0
+        from collections import deque
+        self.invalid_window = deque(maxlen=max(1, int(round(1.0 / profile.dt))))
+        self.internal_faults = 0
         self.antic_s = 0.0
         self.prev_prop: Optional[float] = None
         self.last_cmd: Optional[float] = None
@@ -69,11 +72,39 @@ class SafetyPipeline:
         return self.sup.mode
 
     def step(self, frame: Frame) -> Decision:
+        """One control tick. Never raises: any internal error yields a stop (fail closed)."""
+        try:
+            return self._step(frame)
+        except Exception as e:                      # noqa: BLE001 - fail closed on anything
+            self.internal_faults += 1
+            self.last_cmd = 0.0
+            if self.sup.mode == "AUTO" and self.layers.handoff:
+                self.sup.requested_at = getattr(frame, "t", 0.0)
+                self.sup._go(getattr(frame, "t", 0.0), "HANDOFF_REQUESTED", f"internal_fault:{type(e).__name__}")
+                self.handoff_alerts.append(getattr(frame, "t", 0.0))
+            return Decision(getattr(frame, "t", 0.0), "FAULT", 0.0, 0.0, self.sup.mode,
+                            [f"internal_fault:{type(e).__name__}"], 0.0, 0.0, "FAILED", None)
+
+    def _step(self, frame: Frame) -> Decision:
         p, L = self.p, self.layers
-        proposed = max(0.0, float(frame.cmd_speed or 0.0))
+        raw = frame.cmd_speed
+        try:
+            proposed = float(raw) if raw is not None else 0.0
+        except (TypeError, ValueError):
+            proposed = math.nan
+        # NaN, infinity, negative, or absurdly above the rated speed (>10x) = not a checkable motion
+        invalid_proposal = not math.isfinite(proposed) or proposed < 0.0 or proposed > 10.0 * p.v_max
+        # NaN, infinity or a negative speed is not a motion anyone can check: propose nothing
+        proposed = 0.0 if invalid_proposal else proposed
         health = self.monitor.update(frame, self.last_cmd)
         reasons: List[str] = list(health.reasons)
         triggers: List[str] = []
+        # sliding 1 s window: a planner that mixes garbage with valid commands is still untrustworthy
+        self.invalid_window.append(invalid_proposal)
+        if invalid_proposal:
+            reasons.append(f"invalid_proposal({raw!r})")
+        if sum(self.invalid_window) * p.dt >= p.veto_persist - 1e-9:
+            triggers.append("planner_sending_invalid_commands")
 
         person = self.sup.mode == HUMAN_CONTROL
         if L.boundary:

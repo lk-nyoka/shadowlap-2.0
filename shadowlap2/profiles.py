@@ -20,6 +20,7 @@ class SensorSpec:
                              # too: losing it blinds the device to hazards only it can see
     noise_limit: float       # robust spread of sample-to-sample change above which the channel is NOISY
     can_be_constant: Tuple[float, ...] = ()   # values that may legitimately repeat exactly (saturation, 0 m/s)
+    stuck_check: bool = True                  # False only for a declared constant stand-in (bench logs)
 
 
 @dataclass(frozen=True)
@@ -93,7 +94,16 @@ BRAKE_BY_WIRE = DeviceProfile(
     },
 )
 
-PROFILES = {p.name: p for p in (ROBOT_MOWER, ROBOT_VACUUM, BRAKE_BY_WIRE)}
+# For real bench logs (tools/capture_log.py): one real range sensor; the speed column is a declared
+# constant stand-in (the sensor sits still on a bench), so it is exempt from the stuck rule. No cliff,
+# boundary or second range sensor, so no shadow checker: this profile tests the health monitor and the
+# gate against real sensor noise and dropouts, nothing more.
+BENCH_RANGE = ROBOT_MOWER.with_(name="bench_range", sensors={
+    RANGE_A: SensorSpec(0.0, 4.0, True, 0.06, (4.0,)),
+    SPEED: SensorSpec(0.0, 2.0, True, 0.08, (0.0,), stuck_check=False),
+})
+
+PROFILES = {p.name: p for p in (ROBOT_MOWER, ROBOT_VACUUM, BRAKE_BY_WIRE, BENCH_RANGE)}
 
 
 def get_profile(name: str) -> DeviceProfile:

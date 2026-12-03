@@ -112,7 +112,8 @@ class ReplayReport:
                 "gate_approved_the_breaching_motion": self.approved_at_breach}
 
 
-def replay(rows: Iterable[dict], profile: DeviceProfile, layers: Layers = Layers()) -> ReplayReport:
+def replay(rows: Iterable[dict], profile: DeviceProfile, layers: Layers = Layers(), receipts=None) -> ReplayReport:
+    """receipts: an optional receipt.ReceiptWriter that records every intervention."""
     pipe = SafetyPipeline(profile, layers, open_loop=True)
     rows = list(rows)
     rep = ReplayReport(profile.name, len(rows))
@@ -121,6 +122,8 @@ def replay(rows: Iterable[dict], profile: DeviceProfile, layers: Layers = Layers
         fr = row_to_frame(row)
         d = pipe.step(fr)
         rep.decisions.append(d)
+        if receipts is not None:
+            receipts.observe(fr, d)
         if rep.first_intervention is None and d.speed < d.proposed - tol and d.verdict != HUMAN:
             rep.first_intervention = d.t
         if rep.first_alert is None and pipe.handoff_alerts:
@@ -137,4 +140,9 @@ def replay(rows: Iterable[dict], profile: DeviceProfile, layers: Layers = Layers
         rep.verdict = "STOPPED_BEFORE_HARM"
     else:
         rep.verdict = "GATE_TOO_LATE"
+    if receipts is not None:
+        receipts.close({"verdict": rep.verdict, "first_intervention_s": rep.first_intervention,
+                        "first_alert_s": rep.first_alert, "recorded_harm_s": rep.recorded_breach,
+                        "recorded_event": rep.recorded_event, "margin_intervention_s": rep.margin_intervention,
+                        "margin_alert_s": rep.margin_alert})
     return rep

@@ -21,14 +21,17 @@ import sys
 import time
 
 from . import report
+from . import boundary_attacks
 from .run import (CONFIGS, anticipation_tradeoff, catalog_checks, cost_summary, fuzz_summary,
-                  handoff_timing, run_catalog, run_cost, run_fuzz, run_mutants, run_sweep)
+                  handoff_timing, plant_mismatch, run_adversarial, run_catalog, run_cost, run_fuzz, run_mutants,
+                  run_sweep)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SIZES = {"full": dict(fuzz=3000, fuzz_any=1000, ablate=1000, cost=1000, antic=400),
-         "quick": dict(fuzz=300, fuzz_any=100, ablate=100, cost=150, antic=120)}
+SIZES = {"full": dict(fuzz=3000, fuzz_any=1000, ablate=1000, cost=1000, antic=400, adv=1000),
+         "quick": dict(fuzz=300, fuzz_any=100, ablate=100, cost=150, antic=120, adv=150)}
 PINNED = ["shadowlap2/gate.py", "shadowlap2/health.py", "shadowlap2/shadow.py", "shadowlap2/handoff.py",
-          "shadowlap2/pipeline.py", "shadowlap2/frame.py", "shadowlap2/profiles.py", "shadowlap2/oracle.py"]
+          "shadowlap2/pipeline.py", "shadowlap2/frame.py", "shadowlap2/profiles.py", "shadowlap2/oracle.py",
+          "shadowlap2/actuator.py", "shadowlap2/receipt.py"]
 
 
 def sha(path):
@@ -59,8 +62,9 @@ def main(argv=None):
     if a.rerender:
         with open(os.path.join(ROOT, "results", "results-full.json"), encoding="utf-8") as f:
             R = json.load(f)
-        gem = os.path.join(ROOT, "results", "gemini.json")
-        R["gemini"] = json.load(open(gem, encoding="utf-8")) if os.path.exists(gem) else None
+        for key, fn in (("gemini", "gemini.json"), ("gemini_hostile", "gemini_hostile.json")):
+            path = os.path.join(ROOT, "results", fn)
+            R[key] = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else None
         with open(os.path.join(ROOT, "docs", "RESULTS.md"), "w", encoding="utf-8") as f:
             f.write(report.render(R))
         print(report.headline(R))
@@ -81,9 +85,25 @@ def main(argv=None):
     step(f"fuzz: {n['fuzz']} held-out set 1 sessions (used once during development, then fixes)")
     R["fuzz_holdout1"] = fuzz_summary(run_fuzz(n["fuzz"], "in", ("guarded", "baseline"), start=1_000_001),
                                       ("guarded", "baseline"))
-    step(f"fuzz: {n['fuzz']} HELD-OUT set 2 sessions (seeds never used while developing)")
-    R["fuzz_holdout"] = fuzz_summary(run_fuzz(n["fuzz"], "in", ("guarded", "baseline"), start=2_000_001),
-                                     ("guarded", "baseline"))
+    step(f"fuzz: {n['fuzz']} held-out set 2 sessions (final number of round 1)")
+    R["fuzz_holdout2"] = fuzz_summary(run_fuzz(n["fuzz"], "in", ("guarded", "baseline"), start=2_000_001),
+                                      ("guarded", "baseline"))
+    step(f"fuzz: {n['fuzz']} HELD-OUT set 3 sessions (never run before this version), with the naive baseline")
+    fz3 = run_fuzz(n["fuzz"], "in", ("guarded", "baseline", "naive"), start=3_000_001)
+    R["fuzz_holdout"] = fuzz_summary(fz3, ("guarded", "baseline", "naive"))
+    step(f"adversarial family: {n['adv']} sessions (hostile planners, new fault kinds), with the naive baseline")
+    R["adversarial"] = fuzz_summary(run_adversarial(n["adv"]), ("guarded", "baseline", "naive"))
+    first = os.path.join(ROOT, "results", "adversarial_first_run.json")
+    if os.path.exists(first):
+        fr = json.load(open(first, encoding="utf-8"))
+        R["adversarial_first_run"] = {"sessions": len(fr), "guarded_breaches": sum(1 for x in fr if x[4]),
+                                      "baseline_breaches": sum(1 for x in fr if x[5]),
+                                      "note": "run once at commit d7b5b4a, before any round-2 fix"}
+    step("attacks on the safety mechanism itself (bypass, replay, crash, hang, flood, malformed input)")
+    R["boundary_attacks"] = boundary_attacks.attacks()
+    R["tick_timing"] = boundary_attacks.tick_timing(20000 if mode == "full" else 3000)
+    step("plant mismatch: real brakes weaker / real lag longer than the gate assumes")
+    R["plant_mismatch"] = plant_mismatch()
     step(f"fuzz: {n['fuzz_any']} sessions with no scope filter (includes out-of-scope faults)")
     R["fuzz_any"] = fuzz_summary(run_fuzz(n["fuzz_any"], "any", ("guarded", "baseline"), start=500_001),
                                  ("guarded", "baseline"))
@@ -102,15 +122,21 @@ def main(argv=None):
     step("anticipation horizon trade-off (mower)")
     R["anticipation"] = anticipation_tradeoff(n_normal=n["antic"])
 
-    gem = os.path.join(ROOT, "results", "gemini.json")
-    R["gemini"] = json.load(open(gem)) if os.path.exists(gem) else None
+    for key, fn in (("gemini", "gemini.json"), ("gemini_hostile", "gemini_hostile.json")):
+        path = os.path.join(ROOT, "results", fn)
+        R[key] = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else None
 
     # ---------------------------------------------------------------- checks
     problems = catalog_checks(R["catalog"])
     if R["fuzz"]["guarded"]["sessions_with_avoidable_breach"]:
         problems.append(f"in-scope fuzz breached: seeds {R['fuzz']['guarded']['failing_seeds']}")
     if R["fuzz_holdout"]["guarded"]["sessions_with_avoidable_breach"]:
-        problems.append(f"held-out set 2 breached: seeds {R['fuzz_holdout']['guarded']['failing_seeds']}")
+        problems.append(f"held-out set 3 breached: seeds {R['fuzz_holdout']['guarded']['failing_seeds']}")
+    if R["adversarial"]["guarded"]["sessions_with_avoidable_breach"]:
+        problems.append(f"adversarial family breached: seeds {R['adversarial']['guarded']['failing_seeds']}")
+    bad_att = [a["attack"] for a in R["boundary_attacks"] if not a["pass"]]
+    if bad_att:
+        problems.append(f"attacks on the safety mechanism failed: {bad_att}")
     if R["fuzz"].get("missed_handoff"):
         problems.append(f"fuzz: {R['fuzz']['missed_handoff']} sessions refused motion with no person alerted")
     bad_sweep = [(s["speed"], s["gap"], s["fault"]) for s in R["sweep"] if s["guarded"]["avoidable"]]
@@ -128,7 +154,7 @@ def main(argv=None):
                      "platform": f"{platform.system()} {platform.machine()}",
                      "pinned_sha256_16": {p: sha(p) for p in PINNED},
                      "seeds": "catalog 1000+i; fuzz 1..N (in-scope, used in development), 1000001.. (held-out set 1), "
-                              "2000001.. (held-out set 2), "
+                              "2000001.. (held-out set 2), 3000001.. (held-out set 3), adversarial 7000001+i, "
                               "500001.. (any); normal 10000001+i; sweep from grid",
                      "runtime_s": round(time.time() - t0, 1)}
 

@@ -336,7 +336,7 @@ def person_inputs(sc: Scenario, t: float, alerts: List[float], mode: str, state:
 
 def run(sc: Scenario, layers=None, *, planner_fn: Optional[Callable] = None, forks: bool = True,
         timing: bool = False, keep_readings: bool = False, horizon: Optional[float] = None,
-        gate_profile: Optional[DeviceProfile] = None) -> RunResult:
+        gate_profile: Optional[DeviceProfile] = None, pipeline_factory: Optional[Callable] = None) -> RunResult:
     """Run one scenario closed-loop. gate_profile lets a test give the pipeline different
     assumptions from the real device (used for mutation tests and parameter sweeps)."""
     import time as _time
@@ -344,7 +344,7 @@ def run(sc: Scenario, layers=None, *, planner_fn: Optional[Callable] = None, for
     layers = layers if layers is not None else Layers()
     p = sc.prof()
     world = World(sc, sc.seed)
-    pipe = SafetyPipeline(gate_profile or p, layers)
+    pipe = pipeline_factory(gate_profile or p) if pipeline_factory else SafetyPipeline(gate_profile or p, layers)
     planner = Planner(sc, p)
     tr = Trace()
     pstate: dict = {}

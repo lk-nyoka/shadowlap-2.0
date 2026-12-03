@@ -96,7 +96,9 @@ class SensorHealthMonitor:
             elif st.last_good is None or age > self.p.max_age_fail:
                 h.status = FAILED
             else:
-                h.status = DEGRADED
+                # the last good value, aged: treated exactly like a delayed sample (hysteresis: one or two
+                # lost samples within max_age do not degrade the channel; the gate still compensates for age)
+                h.status = DEGRADED if age > self.p.max_age else OK
                 h.value = st.last_good
                 h.age = age
             st.val_same = 0
@@ -120,6 +122,15 @@ class SensorHealthMonitor:
             h.status = FAILED
             h.reasons.append("frozen")
 
+        # a timestamp from the future is impossible: the clock or the stamp is wrong, so the sample's
+        # true age is unknown. Treat it as at least max_age old (degraded); far in the future = failed.
+        if ts > t + self.p.dt + 1e-9:
+            h.reasons.append(f"future_timestamp(+{ts - t:.2f}s)")
+            if ts > t + self.p.max_age_fail:
+                h.status = FAILED
+            else:
+                h.status = _worse(h.status, DEGRADED)
+            ts = t - self.p.max_age
         # delayed: the sample is old
         age = max(0.0, t - ts)
         h.age = age
@@ -131,7 +142,7 @@ class SensorHealthMonitor:
             h.reasons.append(f"delayed({age:.2f}s)")
 
         # stuck: bit-identical value repeated, at a value that should carry sensor noise
-        if st.last_val is not None and v == st.last_val and v not in spec.can_be_constant:
+        if spec.stuck_check and st.last_val is not None and v == st.last_val and v not in spec.can_be_constant:
             st.val_same += 1
         else:
             st.val_same = 0

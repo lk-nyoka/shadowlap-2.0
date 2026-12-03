@@ -21,6 +21,8 @@ from .profiles import DeviceProfile
 
 
 class BoundaryGate:
+    _no_approach = False          # set only by the mutation test
+
     def __init__(self, profile: DeviceProfile):
         self.p = profile
         n = max(5, int(round(0.3 / profile.dt)))
@@ -74,6 +76,8 @@ class BoundaryGate:
                         rate = (d0 - d1) / (t1 - t0) - own
                         floor = 3.0 * max(c.noise, 1e-6) / (t1 - t0) + 0.02 * p.v_max
                         self.closing = rate if rate > floor else 0.0
+                if self._no_approach:
+                    self.closing = 0.0
                 d_eff = d - margin - 2.0 * c.noise - v_now * c.age
                 lat = p.latency + p.dt
                 v_obs = max_speed_for_distance(d_eff, lat, decel)

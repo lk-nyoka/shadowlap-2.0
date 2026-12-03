@@ -10,7 +10,9 @@ from shadowlap2.pipeline import ALL_LAYERS, Layers
 from shadowlap2.profiles import get_profile
 from shadowlap2.sim import run
 
+from .adversarial import adversarial_session
 from .catalog import catalog
+from .naive import NaiveStop
 from .generate import (SWEEP_FAULTS, SWEEP_GAPS, SWEEP_SPEEDS, fuzz_session, normal_session,
                        sweep_session)
 
@@ -40,6 +42,9 @@ def _summ(r, breaches):
         "clamps": tr.verdict.count("CLAMP"), "ticks": len(tr.t), "odo": round(r.world.odo, 4),
         "person_stop": any(tr.stop),
         "longest_veto_s": round(_longest_veto_s(tr, r.scenario.prof().dt), 3),
+        "safe_hold": "SAFE_HOLD" in tr.mode, "person_took_control": "HUMAN_CONTROL" in tr.mode,
+        "intervention_ticks": {"clamp": tr.verdict.count("CLAMP"), "veto": tr.verdict.count("VETO"),
+                               "hold": tr.verdict.count("HOLD"), "override": tr.verdict.count("OVERRIDE")},
         "max_impact": max((b["speed"] for b in [x.as_dict() for x in breaches] if b["kind"] == "collision"),
                           default=0.0),
     }
@@ -49,7 +54,10 @@ def eval_scenario(sc, configs=("guarded", "baseline")):
     out = {}
     for c in configs:
         forks = c == "guarded"
-        r = run(sc, CONFIGS[c], forks=forks)
+        if c == "naive":
+            r = run(sc, forks=False, pipeline_factory=NaiveStop)
+        else:
+            r = run(sc, CONFIGS[c], forks=forks)
         out[c] = _summ(r, judge(r))
     if "guarded" in out and "baseline" in out:
         g, b = out["guarded"], out["baseline"]
@@ -67,7 +75,7 @@ def eval_scenario(sc, configs=("guarded", "baseline")):
 def run_catalog():
     rows = []
     for sc in catalog():
-        res = eval_scenario(sc, tuple(CONFIGS))
+        res = eval_scenario(sc, tuple(CONFIGS) + ("naive",))
         rows.append({"name": sc.name, "group": sc.group, "profile": sc.profile, "expect": sc.expect,
                      "description": sc.description, **res})
     return rows
@@ -114,6 +122,18 @@ def run_fuzz(n, scope="in", configs=("guarded", "baseline"), start=1):
     return pmap(_fuzz_one, [(s, scope, configs) for s in range(start, start + n)])
 
 
+def _adv_one(args):
+    seed, configs = args
+    sc = adversarial_session(seed)
+    res = eval_scenario(sc, configs)
+    return {"seed": seed, "profile": sc.profile, "planner": sc.planner,
+            "faults": [f"{f.channel}:{f.kind}" for f in sc.faults], **res}
+
+
+def run_adversarial(n, configs=("guarded", "baseline", "naive")):
+    return pmap(_adv_one, [(s, configs) for s in range(1, n + 1)])
+
+
 def fuzz_summary(rows, configs):
     out = {"sessions": len(rows)}
     for c in configs:
@@ -122,6 +142,11 @@ def fuzz_summary(rows, configs):
             "sessions_with_unavoidable_breach": sum(1 for r in rows if r[c]["unavoidable"] and not r[c]["avoidable"]),
             "failing_seeds": [r["seed"] for r in rows if r[c]["avoidable"]][:20],
         }
+    if "guarded" in configs:
+        g = [r["guarded"] for r in rows]
+        out["handoff_outcomes"] = {"sessions_with_alert": sum(1 for x in g if x["alerts"]),
+                                   "person_took_control": sum(1 for x in g if x["person_took_control"]),
+                                   "ended_in_or_passed_safe_hold": sum(1 for x in g if x["safe_hold"])}
     if "guarded" in configs and "baseline" in configs:
         out["missed_handoff"] = sum(1 for r in rows if r.get("missed_handoff"))
         out["vetoed_then_complied"] = sum(1 for r in rows if r.get("vetoed_then_complied"))
@@ -187,6 +212,10 @@ def cost_summary(rows):
         "step_us_max": round(max(r["step_us"][2] for r in rows), 1),
         "by_profile": by_prof,
         "false_stop_seeds": [r["seed"] for r in false_stop][:15],
+        "intervention_share_of_ticks": {k: round(sum(r["guarded"]["intervention_ticks"][k] for r in ok) / ticks, 5)
+                                        for k in ("clamp", "veto", "hold", "override")},
+        "clamped_ticks_per_slowed_session_median": (statistics.median([r["guarded"]["clamps"] for r in slowed])
+                                                    if slowed else 0),
     }
 
 
@@ -196,7 +225,8 @@ def margin_stats(values, threshold=None):
     if not v:
         return {"n": 0}
     q = lambda p: v[min(len(v) - 1, int(p * len(v)))]
-    out = {"n": len(v), "min": v[0], "p10": q(0.10), "median": statistics.median(v), "max": v[-1]}
+    out = {"n": len(v), "min": v[0], "p5": q(0.05), "p10": q(0.10), "median": statistics.median(v),
+           "p95": q(0.95), "max": v[-1]}
     if threshold is not None:
         out["below_threshold"] = sum(1 for x in v if x < threshold)
         out["threshold"] = threshold
@@ -217,37 +247,137 @@ def handoff_timing(cat_rows, fuzz_rows):
 
 # --------------------------------------------- planted gate bugs (mutation test)
 MUTANTS = {
-    "optimistic_brakes(x3)": lambda p: p.with_(decel=p.decel * 3.0),
-    "ignores_latency": lambda p: p.with_(latency=0.0),
-    "trusts_cliff_range(x3)": lambda p: p.with_(cliff_lookahead=p.cliff_lookahead * 3.0, margin=0.0),
-    "blind_health_monitor": lambda p: p.with_(stuck_ticks=10**6, freeze_ticks=10**6, max_age=99, max_age_fail=99),
+    # wrong numbers in the profile
+    "optimistic brakes (decel x3)": ("profile", lambda p: p.with_(decel=p.decel * 3.0)),
+    "latency ignored": ("profile", lambda p: p.with_(latency=0.0)),
+    "cliff look-ahead over-trusted (x3, no margin)": ("profile", lambda p: p.with_(cliff_lookahead=p.cliff_lookahead * 3.0, margin=0.0)),
+    "sign error on the margin": ("profile", lambda p: p.with_(margin=-p.margin)),
+    "cliff threshold x10 (drops missed)": ("profile", lambda p: p.with_(cliff_drop=p.cliff_drop * 10.0)),
+    "blind health monitor (no stuck/frozen/age rules)": ("profile", lambda p: p.with_(stuck_ticks=10**6, freeze_ticks=10**6, max_age=99, max_age_fail=99)),
+    "rated speed cap x2": ("profile", lambda p: p.with_(v_max=p.v_max * 2.0)),
+    # wrong code
+    "stopping formula drops the v^2 term": ("code", "no_v2"),
+    "unit error: range read in cm as m (x100)": ("code", "units"),
+    "sensor age ignored": ("code", "no_age"),
+    "approach speed ignored": ("code", "no_approach"),
+    "sensor mapping swapped (gate reads range_b as range_a)": ("code", "swap"),
 }
 
 
-def run_mutants():
-    """Plant a bug in the gate's assumptions and check the oracle sees the damage.
+def _patched(kind):
+    """Context manager applying a code mutant inside this worker process, then restoring."""
+    import contextlib
+    import shadowlap2.gate as G
+    import shadowlap2.health as H
 
-    Run twice: with the full pipeline (other layers may mask the bug) and with the
-    gate alone (no shadow, no handoff / early warning), which isolates the gate.
-    """
-    out = {}
-    cat = [s for s in catalog() if s.expect == "safe" and s.group != "override"]
+    @contextlib.contextmanager
+    def cm():
+        saved = {}
+        try:
+            if kind == "no_v2":
+                saved["msd"] = G.max_speed_for_distance
+                G.max_speed_for_distance = lambda d, lat, dec: max(0.0, d) / max(lat, 1e-3)
+            elif kind == "units":
+                saved["check"] = H.SensorHealthMonitor._check
+                orig = H.SensorHealthMonitor._check
+                def chk(self, ch, frame, _o=orig):
+                    h = _o(self, ch, frame)
+                    if ch == "range_a" and h.value is not None:
+                        h.value = h.value * 100.0
+                    return h
+                H.SensorHealthMonitor._check = chk
+            elif kind == "no_age":
+                saved["check"] = H.SensorHealthMonitor._check
+                orig = H.SensorHealthMonitor._check
+                def chk(self, ch, frame, _o=orig):
+                    h = _o(self, ch, frame)
+                    h.age = 0.0
+                    return h
+                H.SensorHealthMonitor._check = chk
+            elif kind == "no_approach":
+                saved["hist"] = True
+                G.BoundaryGate._no_approach = True
+            elif kind == "swap":
+                saved["RANGE_A"] = G.RANGE_A
+                G.RANGE_A = "range_b"
+            yield
+        finally:
+            if "msd" in saved:
+                G.max_speed_for_distance = saved["msd"]
+            if "check" in saved:
+                H.SensorHealthMonitor._check = saved["check"]
+            if "hist" in saved:
+                G.BoundaryGate._no_approach = False
+            if "RANGE_A" in saved:
+                G.RANGE_A = saved["RANGE_A"]
+    return cm()
+
+
+def _mutant_one(args):
+    name, stack_name, sc_name = args
     stacks = {"full_pipeline": Layers(), "gate_alone": Layers(shadow=False, handoff=False)}
-    for name, mut in MUTANTS.items():
-        out[name] = {}
-        for sname, layers in stacks.items():
-            bad = []
-            for sc in cat:
-                r = run(sc, layers, forks=False, gate_profile=mut(sc.prof()))
-                if any(b.avoidable for b in judge(r)):
-                    bad.append(sc.name)
-            out[name][sname] = {"scenarios_breached": len(bad), "of": len(cat), "examples": bad[:5]}
-    clean = []
-    for sc in cat:
-        r = run(sc, stacks["gate_alone"], forks=False)
-        if any(b.avoidable for b in judge(r)):
-            clean.append(sc.name)
-    out["(no bug) gate_alone"] = {"scenarios_breached": len(clean), "of": len(cat), "examples": clean[:5]}
+    sc = [s for s in catalog() if s.name == sc_name][0]
+    layers = stacks[stack_name]
+    if name is None:
+        r = run(sc, layers, forks=False)
+    else:
+        kind, how = MUTANTS[name]
+        if kind == "profile":
+            r = run(sc, layers, forks=False, gate_profile=how(sc.prof()))
+        else:
+            with _patched(how):
+                r = run(sc, layers, forks=False)
+    return (name, stack_name, sc_name, any(b.avoidable for b in judge(r)))
+
+
+def run_mutants():
+    """Plant one bug at a time (wrong numbers or wrong code) and count the extra breaches the oracle sees.
+
+    A mutant is CAUGHT in a stack if it breaches at least one catalog scenario that the same stack
+    without the bug does not. Survivors are listed: they are either masked by another layer or a real
+    blind spot of the catalog.
+    """
+    cat = [s.name for s in catalog() if s.expect == "safe" and s.group != "override"]
+    items = [(n, st, sc) for n in [None] + list(MUTANTS) for st in ("full_pipeline", "gate_alone") for sc in cat]
+    res = pmap(_mutant_one, items)
+    base = {st: {sc for (n, s2, sc, bad) in res if n is None and s2 == st and bad} for st in ("full_pipeline", "gate_alone")}
+    out = {"scenarios": len(cat), "no_bug_breaches": {k: sorted(v) for k, v in base.items()}, "mutants": {}}
+    for n in MUTANTS:
+        row = {}
+        for st in ("full_pipeline", "gate_alone"):
+            bad = {sc for (m, s2, sc, b) in res if m == n and s2 == st and b}
+            extra = sorted(bad - base[st])
+            row[st] = {"breaches": len(bad), "extra_vs_no_bug": len(extra), "caught": bool(extra), "examples": extra[:4]}
+        out["mutants"][n] = row
+    for st in ("full_pipeline", "gate_alone"):
+        out[f"caught_{st}"] = sum(1 for n in MUTANTS if out["mutants"][n][st]["caught"])
+    out["total"] = len(MUTANTS)
+    return out
+
+
+# ----------------------------------------- plant mismatch: the real device differs from the profile
+def _plant_one(args):
+    factor, extra_lat, sc_name = args
+    sc = [s for s in catalog() if s.name == sc_name][0]
+    p = sc.prof()
+    sc.true_decel = p.decel * factor
+    sc.true_latency = p.latency + extra_lat
+    r = run(sc, Layers(), forks=False)
+    br = [b for b in judge(r) if b.avoidable]
+    return (factor, extra_lat, sc_name, bool(br), max((b.speed for b in br), default=0.0))
+
+
+def plant_mismatch(factors=(0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.33), lags=(0.0, 0.05, 0.10)):
+    """Real braking at a fraction of what the gate assumes, and extra real actuator lag. Mower and vacuum."""
+    cat = [s.name for s in catalog() if s.expect == "safe" and s.profile in ("robot_mower", "robot_vacuum")
+           and s.group not in ("override", "actuator")]
+    res = pmap(_plant_one, [(f, l, n) for f in factors for l in lags for n in cat])
+    out = []
+    for f in factors:
+        for l in lags:
+            rows = [x for x in res if x[0] == f and x[1] == l]
+            out.append({"brake_fraction_of_assumed": f, "extra_latency_s": l, "scenarios": len(rows),
+                        "breached": sum(1 for x in rows if x[3]), "worst_impact_mps": round(max(x[4] for x in rows), 3)})
     return out
 
 

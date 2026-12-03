@@ -55,16 +55,35 @@ class TestHealth(unittest.TestCase):
         rep = self.feed(SensorHealthMonitor(P), fs)
         self.assertEqual(rep.status("range_a"), FAILED)
 
-    def test_dropped_then_failed_after_staleness_budget(self):
+    def test_dropped_samples_follow_the_staleness_budget(self):
+        """One lost sample = an aged value (OK); older than max_age = DEGRADED; older than max_age_fail = FAILED."""
         mon = SensorHealthMonitor(P)
         self.feed(mon, [frame(i * P.dt, a=3.0) for i in range(10)])
+        last_good = 9 * P.dt
         rep = mon.update(frame(0.5, a=None), 0.5)
-        self.assertEqual(rep.status("range_a"), DEGRADED)
+        self.assertEqual(rep.status("range_a"), OK)
+        self.assertAlmostEqual(rep.channels["range_a"].age, 0.5 - last_good)
+        seen = []
         t = 0.5
-        while t < 0.45 + P.max_age_fail + 0.1:
+        while t < last_good + P.max_age_fail + 0.1:
             t += P.dt
-            rep = mon.update(frame(t, a=None), 0.5)
-        self.assertEqual(rep.status("range_a"), FAILED)
+            seen.append((t - last_good, mon.update(frame(t, a=None), 0.5).status("range_a")))
+        for age, st in seen:
+            if age <= P.max_age - 1e-9:
+                self.assertEqual(st, OK, age)
+            elif age <= P.max_age_fail - 1e-9:
+                self.assertEqual(st, DEGRADED, age)
+            elif age > P.max_age_fail + 1e-9:
+                self.assertEqual(st, FAILED, age)
+
+    def test_future_timestamp_is_not_fresh(self):
+        mon = SensorHealthMonitor(P)
+        self.feed(mon, [frame(i * P.dt, a=3.0) for i in range(10)])
+        f = frame(0.5, a=2.0)
+        f.readings["range_a"] = Reading(2.0, 0.5 + 0.3)
+        rep = mon.update(f, 0.5)
+        self.assertNotEqual(rep.status("range_a"), OK)
+        self.assertGreaterEqual(rep.channels["range_a"].age, P.max_age - 1e-9)
 
     def test_frozen(self):
         mon = SensorHealthMonitor(P)
