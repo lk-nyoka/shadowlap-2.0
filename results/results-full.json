@@ -143,7 +143,7 @@
   },
   "handoff_outcomes": {
    "sessions_with_alert": 2448,
-   "person_took_control": 1361,
+   "person_took_control": 1360,
    "ended_in_or_passed_safe_hold": 1147
   },
   "missed_handoff": 0,
@@ -272,17 +272,15 @@
   "missed_handoff": 0,
   "vetoed_then_complied": 2
  },
- "fuzz_holdout": {
+ "fuzz_holdout5": {
   "sessions": 3000,
   "guarded": {
-   "sessions_with_avoidable_breach": 1,
+   "sessions_with_avoidable_breach": 0,
    "sessions_with_unavoidable_breach": 286,
-   "failing_seeds": [
-    5002235
-   ],
-   "worst_avoidable_collision_mps": 1.236,
-   "median_avoidable_collision_mps": 1.236,
-   "sessions_with_avoidable_collision": 1
+   "failing_seeds": [],
+   "worst_avoidable_collision_mps": 0.0,
+   "median_avoidable_collision_mps": 0.0,
+   "sessions_with_avoidable_collision": 0
   },
   "baseline": {
    "sessions_with_avoidable_breach": 1813,
@@ -343,7 +341,7 @@
    "sessions_with_avoidable_collision": 244
   },
   "conventional": {
-   "sessions_with_avoidable_breach": 163,
+   "sessions_with_avoidable_breach": 162,
    "sessions_with_unavoidable_breach": 293,
    "failing_seeds": [
     5000010,
@@ -369,12 +367,117 @@
    ],
    "worst_avoidable_collision_mps": 36.0,
    "median_avoidable_collision_mps": 0.494,
-   "sessions_with_avoidable_collision": 162
+   "sessions_with_avoidable_collision": 161
   },
   "handoff_outcomes": {
    "sessions_with_alert": 2478,
    "person_took_control": 1407,
    "ended_in_or_passed_safe_hold": 1145
+  },
+  "missed_handoff": 0,
+  "vetoed_then_complied": 3
+ },
+ "fuzz_holdout": {
+  "sessions": 3000,
+  "guarded": {
+   "sessions_with_avoidable_breach": 0,
+   "sessions_with_unavoidable_breach": 341,
+   "failing_seeds": [],
+   "worst_avoidable_collision_mps": 0.0,
+   "median_avoidable_collision_mps": 0.0,
+   "sessions_with_avoidable_collision": 0
+  },
+  "baseline": {
+   "sessions_with_avoidable_breach": 1792,
+   "sessions_with_unavoidable_breach": 254,
+   "failing_seeds": [
+    6000001,
+    6000002,
+    6000003,
+    6000005,
+    6000006,
+    6000009,
+    6000010,
+    6000011,
+    6000013,
+    6000014,
+    6000015,
+    6000017,
+    6000021,
+    6000024,
+    6000025,
+    6000026,
+    6000028,
+    6000029,
+    6000030,
+    6000031
+   ],
+   "worst_avoidable_collision_mps": 64.333,
+   "median_avoidable_collision_mps": 0.603,
+   "sessions_with_avoidable_collision": 1429
+  },
+  "naive": {
+   "sessions_with_avoidable_breach": 244,
+   "sessions_with_unavoidable_breach": 349,
+   "failing_seeds": [
+    6000014,
+    6000018,
+    6000025,
+    6000030,
+    6000033,
+    6000038,
+    6000041,
+    6000052,
+    6000059,
+    6000060,
+    6000061,
+    6000067,
+    6000073,
+    6000086,
+    6000087,
+    6000094,
+    6000144,
+    6000145,
+    6000161,
+    6000168
+   ],
+   "worst_avoidable_collision_mps": 36.0,
+   "median_avoidable_collision_mps": 0.385,
+   "sessions_with_avoidable_collision": 220
+  },
+  "conventional": {
+   "sessions_with_avoidable_breach": 130,
+   "sessions_with_unavoidable_breach": 351,
+   "failing_seeds": [
+    6000014,
+    6000033,
+    6000038,
+    6000052,
+    6000059,
+    6000060,
+    6000067,
+    6000144,
+    6000148,
+    6000185,
+    6000247,
+    6000248,
+    6000269,
+    6000286,
+    6000294,
+    6000310,
+    6000320,
+    6000362,
+    6000364,
+    6000387
+   ],
+   "worst_avoidable_collision_mps": 29.536,
+   "median_avoidable_collision_mps": 0.45,
+   "sessions_with_avoidable_collision": 130
+  },
+  "handoff_outcomes": {
+   "sessions_with_alert": 2442,
+   "person_took_control": 1315,
+   "ended_in_or_passed_safe_hold": 1138
   },
   "missed_handoff": 0,
   "vetoed_then_complied": 3
@@ -472,7 +575,7 @@
     163,
     168
    ],
-   "worst_avoidable_collision_mps": 21.742,
+   "worst_avoidable_collision_mps": 21.768,
    "median_avoidable_collision_mps": 0.428,
    "sessions_with_avoidable_collision": 106
   },
@@ -590,9 +693,9 @@
  ],
  "tick_timing": {
   "steps": 20000,
-  "p50_us": 117.6,
-  "p99_us": 238.2,
-  "max_us": 3142.4,
+  "p50_us": 114.8,
+  "p99_us": 184.5,
+  "max_us": 7671.6,
   "budget_us": 50000.0,
   "over_budget": 0
  },
@@ -38457,18 +38560,18 @@
     "margin_alert": 1.85,
     "margin_intervention": 2.55,
     "end_mode": "HUMAN_CONTROL",
-    "vetoes": 1,
+    "vetoes": 3,
     "holds": 30,
-    "clamps": 28,
+    "clamps": 26,
     "ticks": 160,
     "odo": 1.0459,
     "person_stop": false,
-    "longest_veto_s": 0.05,
+    "longest_veto_s": 0.1,
     "safe_hold": false,
     "person_took_control": true,
     "intervention_ticks": {
-     "clamp": 28,
-     "veto": 1,
+     "clamp": 26,
+     "veto": 3,
      "hold": 30,
      "override": 0
     },
@@ -50421,9 +50524,9 @@
   "progress_ratio_median": 1.0,
   "progress_ratio_min": 0.9972,
   "guarded_breaches": 0,
-  "step_us_p50_median": 109.7,
-  "step_us_p99_median": 196.7,
-  "step_us_max": 6245.2,
+  "step_us_p50_median": 110.1,
+  "step_us_p99_median": 174.0,
+  "step_us_max": 18280.8,
   "by_profile": {
    "robot_mower": {
     "sessions": 444,
@@ -50461,9 +50564,9 @@
   "progress_ratio_median": 1.0,
   "progress_ratio_min": 0.9602,
   "guarded_breaches": 0,
-  "step_us_p50_median": 121.1,
-  "step_us_p99_median": 189.5,
-  "step_us_max": 12929.5,
+  "step_us_p50_median": 118.5,
+  "step_us_p99_median": 173.7,
+  "step_us_max": 12136.8,
   "by_profile": {
    "robot_mower": {
     "sessions": 444,
@@ -52021,13 +52124,13 @@
   ]
  },
  "problems": [],
- "sealed_start": 5000001,
+ "sealed_start": 6000001,
  "manifest": {
-  "git_commit": "2029ce9+uncommitted-changes",
+  "git_commit": "4e6bf19+uncommitted-changes",
   "python": "3.13.18",
   "platform": "Linux x86_64",
   "pinned_sha256_16": {
-   "shadowlap2/gate.py": "22ae8e81b8e76345",
+   "shadowlap2/gate.py": "422673c1db4d2c5c",
    "shadowlap2/health.py": "90e67d2a06bd143e",
    "shadowlap2/shadow.py": "c688ed1ab26e7e12",
    "shadowlap2/handoff.py": "c65472ae564ed70e",
@@ -52038,8 +52141,8 @@
    "shadowlap2/actuator.py": "d1e73a3aff226c67",
    "shadowlap2/receipt.py": "f4ea26e8a956b288"
   },
-  "seeds": "catalog 1000+i; fuzz 1..N (in-scope, used in development), 1000001.. (held-out set 1), 2000001.. (held-out set 2), 3000001.. (held-out set 3), 4000001.. (held-out set 4), 5000001.. (sealed set 5, pre-registered), adversarial 7000001+i, 500001.. (any); normal 10000001+i; sweep from grid",
-  "runtime_s": 1170.9
+  "seeds": "catalog 1000+i; fuzz 1..N (in-scope, used in development), 1000001.. (held-out set 1), 2000001.. (held-out set 2), 3000001.. (held-out set 3), 4000001.. (held-out set 4), 5000001.. (set 5, sealed in round 3), 6000001.. (sealed set 6, pre-registered), adversarial 7000001+i, 500001.. (any); normal 10000001+i; sweep from grid",
+  "runtime_s": 1277.7
  },
  "catalog": [
   {
@@ -52644,7 +52747,7 @@
     "holds": 0,
     "clamps": 14,
     "ticks": 300,
-    "odo": 8.0898,
+    "odo": 8.0893,
     "person_stop": false,
     "longest_veto_s": 0.75,
     "safe_hold": false,
@@ -59468,18 +59571,18 @@
     "margin_alert": null,
     "margin_intervention": null,
     "end_mode": "AUTO",
-    "vetoes": 194,
+    "vetoes": 186,
     "holds": 0,
-    "clamps": 17,
+    "clamps": 25,
     "ticks": 300,
-    "odo": 2.9064,
+    "odo": 2.9061,
     "person_stop": false,
     "longest_veto_s": 3.85,
     "safe_hold": false,
     "person_took_control": false,
     "intervention_ticks": {
-     "clamp": 17,
-     "veto": 194,
+     "clamp": 25,
+     "veto": 186,
      "hold": 0,
      "override": 0
     },
@@ -59576,18 +59679,18 @@
     "margin_alert": null,
     "margin_intervention": null,
     "end_mode": "AUTO",
-    "vetoes": 193,
+    "vetoes": 188,
     "holds": 0,
-    "clamps": 19,
+    "clamps": 24,
     "ticks": 300,
-    "odo": 2.8693,
+    "odo": 2.8689,
     "person_stop": false,
     "longest_veto_s": 4.8,
     "safe_hold": false,
     "person_took_control": false,
     "intervention_ticks": {
-     "clamp": 19,
-     "veto": 193,
+     "clamp": 24,
+     "veto": 188,
      "hold": 0,
      "override": 0
     },
@@ -60286,23 +60389,23 @@
     "avoidable": 0,
     "unavoidable": 0,
     "alerts": 1,
-    "first_alert": 4.1,
+    "first_alert": 4.3,
     "first_intervention": null,
     "margin_alert": null,
     "margin_intervention": null,
     "end_mode": "HUMAN_CONTROL",
-    "vetoes": 0,
+    "vetoes": 1,
     "holds": 30,
-    "clamps": 7,
+    "clamps": 14,
     "ticks": 300,
-    "odo": 2.4878,
+    "odo": 2.4175,
     "person_stop": false,
-    "longest_veto_s": 0.0,
+    "longest_veto_s": 0.05,
     "safe_hold": false,
     "person_took_control": true,
     "intervention_ticks": {
-     "clamp": 7,
-     "veto": 0,
+     "clamp": 14,
+     "veto": 1,
      "hold": 30,
      "override": 0
     },

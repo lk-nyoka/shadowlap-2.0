@@ -21,6 +21,26 @@ def main():
     ub = lambda k, n: f"{100 * {0: 3.0, 1: 4.74, 2: 6.30, 3: 7.75}[k] / n:.2f}%"
     worst = lambda cfg: h[cfg].get("worst_avoidable_collision_mps", 0.0)
     ho = h.get("handoff_outcomes", {})
+    import sys
+    sys.path.insert(0, ROOT)
+    from redteam.generate import fuzz_session
+    start = int(R.get("sealed_start", 5000001))
+    set_no = (start - 1) // 1_000_000
+    seeds = range(start, start + h["sessions"])
+    mower = [s_ for s_ in seeds if fuzz_session(s_, "in").profile == "robot_mower"]
+    bad = h["guarded"]["failing_seeds"]
+    mower_bad = sum(1 for s_ in mower if s_ in set(bad))
+    k = h["guarded"]["sessions_with_avoidable_breach"]
+    if k == 0:
+        residual = (f"Sealed set {set_no} found **0 avoidable harm in {h['sessions']:,}** sessions (95% upper bound "
+                    f"{ub(0, h['sessions'])}). That is a measurement on one simulated scenario distribution, not a proof: "
+                    f"the three known limits below still fail by design, and each of the two previous sealed sets "
+                    f"found one failure the development tests had missed.")
+    else:
+        residual = (f"Sealed set {set_no} found **{k} avoidable harm in {h['sessions']:,}** sessions (95% upper bound "
+                    f"{ub(k, h['sessions'])}): seed{'s' if k > 1 else ''} {', '.join(str(x) for x in bad)}. By the "
+                    f"pre-registration it is reported as measured and not fixed this round; the cause is written up in "
+                    f"`docs/RESULTS.md` section 1 and the seed is pinned as a test.")
     hm = R["handoff"]["robot_mower"]["catalog"]
     real = sorted(glob.glob(os.path.join(ROOT, "examples", "logs", "real", "*.csv")))
     stats_p = os.path.join(ROOT, "results", "real_log_stats.json")
@@ -50,6 +70,12 @@ def main():
         "H5_B": f"{h['baseline']['sessions_with_avoidable_breach']:,}",
         "H5_WORST_B": worst("baseline"), "H5_WORST_NAIVE": worst("naive"),
         "H5_WORST_CONV": worst("conventional"), "H5_WORST_G": worst("guarded"),
+        "SEALED_NAME": f"set {set_no}", "SEALED_NAME_CAP": f"Set {set_no}",
+        "SEALED_RANGE": f"{start:,}–{start + h['sessions'] - 1:,}",
+        "MOWER_N": f"{len(mower):,}", "MOWER_G": mower_bad, "MOWER_UB": ub(mower_bad, len(mower)),
+        "RESIDUAL": residual,
+        "H5V_G": f"{R['fuzz_holdout5']['guarded']['sessions_with_avoidable_breach']} in {R['fuzz_holdout5']['sessions']:,}"
+                 if "fuzz_holdout5" in R else "-",
         "H4V_G": f"{R['fuzz_holdout4']['guarded']['sessions_with_avoidable_breach']} in {R['fuzz_holdout4']['sessions']:,}",
         "HO_ALERT": ho.get("sessions_with_alert", "-"), "HO_TOOK": ho.get("person_took_control", "-"),
         "HO_HOLD": ho.get("ended_in_or_passed_safe_hold", "-"),

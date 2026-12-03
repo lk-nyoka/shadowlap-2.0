@@ -21,7 +21,7 @@ Before a robot mower moves, Shadow Lap checks it can still stop in time; if not,
 
 ## Short description (63 words)
 
-Shadow Lap 2.0 is a deterministic safety gate between a robot's planner and its motor. Each tick it checks sensor health, a conservative stopping envelope and a second sensor, then approves, clamps or blocks the move, stops first and hands control to a person. In simulation, on 3,000 pre-registered sessions never used in development: 1 with avoidable harm, against 1,813 with no safeguard.
+Shadow Lap 2.0 is a deterministic safety gate between a robot's planner and its motor. Each tick it checks sensor health, a conservative stopping envelope and a second sensor, then approves, clamps or blocks the move, stops first and hands control to a person. In simulation, on 3,000 pre-registered sessions never used in development: 0 with avoidable harm, against 1,792 with no safeguard.
 
 ## Full description (paste into the main description field)
 
@@ -61,8 +61,8 @@ a person. That is the layer that catches the recall's failure.
 
 **STOP and handoff.** The person is never on the critical path: the mower stops first, then a person is
 alerted. Recovery needs their acknowledgement and healthy sensors; no answer means SAFE_HOLD; STOP always wins.
-On the sealed set, 2478 sessions raised an alert, 1407 ended with a person in control and
-1145 passed through SAFE_HOLD. Alert lead time before an imminent hazard in the mower catalog: minimum
+On the sealed set, 2442 sessions raised an alert, 1315 ended with a person in control and
+1138 passed through SAFE_HOLD. Alert lead time before an imminent hazard in the mower catalog: minimum
 0.6 s, 5th percentile 0.75 s, median 1.05 s; the mower was already stopping in every case.
 
 **Enforcement.** The motor accepts only signed, numbered authorisations that expire after 100 ms, so a crashed,
@@ -88,29 +88,25 @@ All four are implemented in this repository and run in simulation; none is a com
 | Experiment | Size | Used to fix bugs? | No safeguard | Fixed-distance | Conventional | Shadow Lap |
 |---|---|---|---|---|---|---|
 | Scripted scenarios, in scope | 45 | yes | 45 | 10 | 7 | **0** |
-| **Sealed set 5** (seeds 5,000,001–5,003,000, pre-registered, run once) | 3,000 sessions | **no** | 1,813 | 277 | 163 | **1** (95% upper bound 0.16%) |
+| **Sealed set 6** (seeds 6,000,001–6,003,000, pre-registered, run once) | 3,000 sessions | **no** | 1,792 | 244 | 130 | **0** (95% upper bound 0.10%) |
 | Adversarial family (written after the gate) | 1,000 sessions | yes | 220 | 107 | 106 | 0 |
 
 How bad the misses are on the sealed set, worst avoidable impact speed across all three profiles (the
-double-digit speeds are car sessions): no safeguard 61.517 m/s, fixed-distance 36.0 m/s,
-conventional 36.0 m/s, Shadow Lap 1.236 m/s.
+double-digit speeds are car sessions): no safeguard 64.333 m/s, fixed-distance 36.0 m/s,
+conventional 29.536 m/s, Shadow Lap 0.0 m/s.
 
-**Mower sessions on the sealed set: 1,386, with 0 avoidable harm** (95% upper bound 0.22%); the vacuum had
-1,039 and the car 575. The single miss below is a car session.
+**Mower sessions on the sealed set: 1,354, with 0 avoidable harm** (95% upper bound 0.22%); the
+rest are vacuum and car sessions.
 
-**The residual, stated plainly.** The sealed set found **1 avoidable collision in 3,000**: seed 5002235,
-on the **car** profile, not the mower. An oncoming object passes through the slower car ahead, so the nearest
-reading switches from one object to the other without ever leaving sensor range. The approach estimate needs
-0.3 s of samples and briefly mixes the two objects, and the newly-visible-object caution only fires for objects
-arriving from beyond sensor range. The gate brakes about 0.2–0.4 s late; the car is down from 13.5 m/s to
-1.24 m/s at contact. By the pre-registration it is **not fixed in this round**: it is pinned as a test, and the
-fix (treat a change of nearest object like a newly visible one) will be measured on a new pre-registered set.
-Trace it with `python -m redteam.replay_seed 5002235 --from 1.2 --to 2.0`.
+**The residual, stated plainly.** Sealed set 6 found **0 avoidable harm in 3,000** sessions (95% upper bound 0.10%). That is a measurement on one simulated scenario distribution, not a proof: the three known limits below still fail by design, and each of the two previous sealed sets found one failure the development tests had missed.
 
-Earlier: validation set 4 found 1 avoidable collision in 3,000 in the previous round (seed 4002050, mower,
-contact at 0.078 m/s, an object already approaching at start-up). That fix (assume an approaching object for the
-first 0.3 s and whenever one comes into view from beyond range) is a regression test; set 4 re-run gives
-0 in 3,000. Because the fix came from set 4, only set 5 counts as unseen.
+**History of the sealed sets.** Set 5, sealed in round 3, found 1 avoidable collision in 3,000 (seed 5002235,
+car profile, contact at 1.24 m/s after braking from 13.5 m/s): an oncoming object emerging from behind a slower
+one was not treated as newly visible, and the approach estimate blended the two objects for up to 0.3 s. It was
+reported as measured, then fixed in round 4 with a fast least-squares approach estimate; set 5 re-run gives
+0 in 3,000, and it now counts as validation data. Before that, set 4 found 1 in 3,000 (seed 4002050, mower, contact at
+0.078 m/s, an object already approaching at start-up), fixed in round 3; set 4 re-run gives 0 in 3,000. Both seeds are
+regression tests. Only the newest sealed set counts as unseen.
 
 **Three known
 limits still fail and are pinned in CI**: both range sensors stuck "clear" at once, the single cliff sensor stuck
@@ -139,7 +135,7 @@ blade. The same gate runs vacuum and brake-by-wire car profiles with other numbe
 |---|---|---|---|
 | Braking deceleration | 1.5 m/s² | configured, **not measured** | weak-brake monitor; plant mismatch tested to 50% |
 | Actuation latency + one tick | 0.10 s + 0.05 s | configured, **not measured** | latency mutant shows the effect |
-| Gate compute time per tick | median 109.7 µs, p99 196.7 µs | **measured**, laptop Python, simulation | tick-timing attack |
+| Gate compute time per tick | median 110.1 µs, p99 174.0 µs | **measured**, laptop Python, simulation | tick-timing attack |
 | Sensor reading is fresh | ≤ 0.2 s; stop at 0.5 s | configured, enforced | stale and future-stamp rules |
 | Range sensor noise | ≤ 0.06 m (front), ≤ 0.10 m (second) | configured; **not yet measured** | noise rule lowers the cap |
 | Top speed | 0.8 m/s (0.3 m/s degraded) | configured | proposals above are clamped |
@@ -154,8 +150,8 @@ blade. The same gate runs vacuum and brake-by-wire car profiles with other numbe
 ### Reproducibility
 
 Standard-library Python 3.12+, no install, no API key. `python -m redteam` regenerates every number (about
-20 minutes); `python -m redteam --quick` checks in about a minute. GitHub Actions runs it on Ubuntu,
-Windows and macOS with Python 3.12 and 3.13 and fails on any in-scope harm. Set 5 was registered in
+21 minutes); `python -m redteam --quick` checks in about a minute. GitHub Actions runs it on Ubuntu,
+Windows and macOS with Python 3.12 and 3.13 and fails on any in-scope harm. Set 6 was registered in
 `docs/PREREGISTRATION.md`, pushed before it ran, with a rule of no tuning afterwards. Every intervention writes a
 hash-chained Safety Receipt; `python -m shadowlap2 verify-receipts <file>` recomputes the chain.
 
@@ -176,13 +172,14 @@ Blade run-down is not modelled. The Arduino actuator guard is written but untest
 - Hardware path and real-log protocol: https://github.com/lk-nyoka/shadowlap-2.0/blob/main/docs/HARDWARE-PATH.md
 - Demo walkthrough: https://github.com/lk-nyoka/shadowlap-2.0/blob/main/docs/WALKTHROUGH.md
 - Demo recording: https://github.com/lk-nyoka/shadowlap-2.0/blob/main/docs/demo.gif
+- Gallery images (3:2) and their captions: https://github.com/lk-nyoka/shadowlap-2.0/tree/main/docs/gallery
 - CI runs: https://github.com/lk-nyoka/shadowlap-2.0/actions
 
 ## Category awards
 
 Primary:
-- **Best in stopping before harm:** pre-action envelope; on the sealed, pre-registered set 1 avoidable harm
-  in 3,000 (explained, at 1.24 m/s) against 163 for a careful single-sensor design;
+- **Best in stopping before harm:** pre-action envelope; on the sealed, pre-registered set 0 avoidable harm
+  in 3,000 against 130 for a careful single-sensor design, and a reported, fixed and re-run miss on set 5;
   enforcement attacks; the recall replay stops 1.05 s before the recorded collision.
 - **Best in detecting degraded sensors:** the conventional rung, which already has full health checks, fails
   7 of 45 scenarios; each is a failure that looks normal to one sensor, which the shadow checker catches.

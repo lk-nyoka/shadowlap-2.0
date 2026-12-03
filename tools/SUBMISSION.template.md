@@ -88,29 +88,25 @@ All four are implemented in this repository and run in simulation; none is a com
 | Experiment | Size | Used to fix bugs? | No safeguard | Fixed-distance | Conventional | Shadow Lap |
 |---|---|---|---|---|---|---|
 | Scripted scenarios, in scope | 45 | yes | 45 | ⟪NAIVE_CAT⟫ | ⟪CONV_CAT⟫ | **0** |
-| **Sealed set 5** (seeds 5,000,001–5,003,000, pre-registered, run once) | ⟪H5_N⟫ sessions | **no** | ⟪H5_B⟫ | ⟪H5_NAIVE⟫ | ⟪H5_CONV⟫ | **⟪H5_G⟫** (95% upper bound ⟪H5_UB⟫) |
+| **Sealed ⟪SEALED_NAME⟫** (seeds ⟪SEALED_RANGE⟫, pre-registered, run once) | ⟪H5_N⟫ sessions | **no** | ⟪H5_B⟫ | ⟪H5_NAIVE⟫ | ⟪H5_CONV⟫ | **⟪H5_G⟫** (95% upper bound ⟪H5_UB⟫) |
 | Adversarial family (written after the gate) | ⟪ADV_N⟫ sessions | yes | ⟪ADV_B⟫ | ⟪ADV_NAIVE⟫ | ⟪ADV_CONV⟫ | ⟪ADV_G⟫ |
 
 How bad the misses are on the sealed set, worst avoidable impact speed across all three profiles (the
 double-digit speeds are car sessions): no safeguard ⟪H5_WORST_B⟫ m/s, fixed-distance ⟪H5_WORST_NAIVE⟫ m/s,
 conventional ⟪H5_WORST_CONV⟫ m/s, Shadow Lap ⟪H5_WORST_G⟫ m/s.
 
-**Mower sessions on the sealed set: 1,386, with 0 avoidable harm** (95% upper bound 0.22%); the vacuum had
-1,039 and the car 575. The single miss below is a car session.
+**Mower sessions on the sealed set: ⟪MOWER_N⟫, with ⟪MOWER_G⟫ avoidable harm** (95% upper bound ⟪MOWER_UB⟫); the
+rest are vacuum and car sessions.
 
-**The residual, stated plainly.** The sealed set found **⟪H5_G⟫ avoidable collision in ⟪H5_N⟫**: seed 5002235,
-on the **car** profile, not the mower. An oncoming object passes through the slower car ahead, so the nearest
-reading switches from one object to the other without ever leaving sensor range. The approach estimate needs
-0.3 s of samples and briefly mixes the two objects, and the newly-visible-object caution only fires for objects
-arriving from beyond sensor range. The gate brakes about 0.2–0.4 s late; the car is down from 13.5 m/s to
-1.24 m/s at contact. By the pre-registration it is **not fixed in this round**: it is pinned as a test, and the
-fix (treat a change of nearest object like a newly visible one) will be measured on a new pre-registered set.
-Trace it with `python -m redteam.replay_seed 5002235 --from 1.2 --to 2.0`.
+**The residual, stated plainly.** ⟪RESIDUAL⟫
 
-Earlier: validation set 4 found 1 avoidable collision in 3,000 in the previous round (seed 4002050, mower,
-contact at 0.078 m/s, an object already approaching at start-up). That fix (assume an approaching object for the
-first 0.3 s and whenever one comes into view from beyond range) is a regression test; set 4 re-run gives
-⟪H4V_G⟫. Because the fix came from set 4, only set 5 counts as unseen.
+**History of the sealed sets.** Set 5, sealed in round 3, found 1 avoidable collision in 3,000 (seed 5002235,
+car profile, contact at 1.24 m/s after braking from 13.5 m/s): an oncoming object emerging from behind a slower
+one was not treated as newly visible, and the approach estimate blended the two objects for up to 0.3 s. It was
+reported as measured, then fixed in round 4 with a fast least-squares approach estimate; set 5 re-run gives
+⟪H5V_G⟫, and it now counts as validation data. Before that, set 4 found 1 in 3,000 (seed 4002050, mower, contact at
+0.078 m/s, an object already approaching at start-up), fixed in round 3; set 4 re-run gives ⟪H4V_G⟫. Both seeds are
+regression tests. Only the newest sealed set counts as unseen.
 
 **Three known
 limits still fail and are pinned in CI**: both range sensors stuck "clear" at once, the single cliff sensor stuck
@@ -155,7 +151,7 @@ blade. The same gate runs vacuum and brake-by-wire car profiles with other numbe
 
 Standard-library Python 3.12+, no install, no API key. `python -m redteam` regenerates every number (about
 ⟪RUNTIME_MIN⟫ minutes); `python -m redteam --quick` checks in about a minute. GitHub Actions runs it on Ubuntu,
-Windows and macOS with Python 3.12 and 3.13 and fails on any in-scope harm. Set 5 was registered in
+Windows and macOS with Python 3.12 and 3.13 and fails on any in-scope harm. ⟪SEALED_NAME_CAP⟫ was registered in
 `docs/PREREGISTRATION.md`, pushed before it ran, with a rule of no tuning afterwards. Every intervention writes a
 hash-chained Safety Receipt; `python -m shadowlap2 verify-receipts <file>` recomputes the chain.
 
@@ -176,13 +172,14 @@ Blade run-down is not modelled. The Arduino actuator guard is written but untest
 - Hardware path and real-log protocol: https://github.com/lk-nyoka/shadowlap-2.0/blob/main/docs/HARDWARE-PATH.md
 - Demo walkthrough: https://github.com/lk-nyoka/shadowlap-2.0/blob/main/docs/WALKTHROUGH.md
 - Demo recording: https://github.com/lk-nyoka/shadowlap-2.0/blob/main/docs/demo.gif
+- Gallery images (3:2) and their captions: https://github.com/lk-nyoka/shadowlap-2.0/tree/main/docs/gallery
 - CI runs: https://github.com/lk-nyoka/shadowlap-2.0/actions
 
 ## Category awards
 
 Primary:
 - **Best in stopping before harm:** pre-action envelope; on the sealed, pre-registered set ⟪H5_G⟫ avoidable harm
-  in ⟪H5_N⟫ (explained, at 1.24 m/s) against ⟪H5_CONV⟫ for a careful single-sensor design;
+  in ⟪H5_N⟫ against ⟪H5_CONV⟫ for a careful single-sensor design, and a reported, fixed and re-run miss on set 5;
   enforcement attacks; the recall replay stops 1.05 s before the recorded collision.
 - **Best in detecting degraded sensors:** the conventional rung, which already has full health checks, fails
   ⟪CONV_CAT⟫ of 45 scenarios; each is a failure that looks normal to one sensor, which the shadow checker catches.

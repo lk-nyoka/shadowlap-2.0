@@ -63,3 +63,9 @@ written up with its seed and cause and stays as measured; sets 1 to 5 are valida
 round-4 fix, so it no longer counts as unseen, and its round-3 result of 1 in 3,000 stays reported). CI's quick
 mode runs the first 300 seeds of set 6 on pushes after this run; the run on the registration commit is cancelled
 so set 6 is not touched first.
+
+## Outcome of set 6 (added after the run)
+
+Run once on the round-4 code (`git diff 0bf8133 -- shadowlap2/` is empty). Sessions with avoidable harm out of
+3,000: **Shadow Lap 0** (95% upper bound 0.10%; mower sessions 0 of 1,354), conventional 130, fixed-distance
+stop 244, no safeguard 1,792. Reported as measured; no change was made after the run.

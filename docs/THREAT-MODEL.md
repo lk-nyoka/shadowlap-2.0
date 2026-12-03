@@ -68,12 +68,12 @@ Each is checked on every CI run.
    pipeline's signed authorisations reach the motor (`shadowlap2/actuator.py`).
 2. **The shadow checker cannot actuate.** Switching it on can only lower the speed (`test_shadow_cannot_raise_speed`).
 3. **No avoidable breach in the in-scope catalog, the development fuzz set, the adversarial family or the
-   sweep** with all layers on, judged from simulator ground truth, not from the gate. On the sealed set 5
-   (pre-registered in `docs/PREREGISTRATION.md`, run once): **1 avoidable breach in 3,000 sessions** (95% upper
-   bound 0.16%, for that scenario distribution only), seed 5002235, car profile: an oncoming object emerging
-   from behind a nearer one is not treated as newly visible (RESULTS section 1, "The sealed-set residual").
-   Not fixed in this round by the pre-registration rule; pinned as a test. The sealed set is reported, not
-   gated by CI.
+   sweep** with all layers on, judged from simulator ground truth, not from the gate. On sealed set 6
+   (pre-registered in `docs/PREREGISTRATION.md` at the round-4 code freeze, run once): **0 avoidable breaches in
+   3,000 sessions** (95% upper bound 0.10%, for that scenario distribution only; 0 of 1,354 mower sessions).
+   History: sealed set 5 found 1 in 3,000 in round 3 (seed 5002235, an oncoming object emerging from behind a
+   nearer one), reported as measured, then fixed in round 4; sealed set 4 found 1 in round 2, fixed in round 3.
+   Sealed sets are reported, not gated by CI.
 4. **Fail closed on lost data, for everyone.** If any critical channel (both range sensors, cliff, speed,
    boundary) is failed or unavailable, the limit is 0 and a handoff is requested. This also applies when
    a person is driving through the app: no blind motion. The person has to move the device by hand.
@@ -141,8 +141,10 @@ The harness also runs 1,000 sessions **with no scope filter** and reports the br
 validation sets (each used once during development, issues fixed and recorded) and one **sealed** in-scope set,
 pre-registered before it ran (`docs/RESULTS.md` §1, `docs/PREREGISTRATION.md`).
 
-Known gap inside the fault model, found by the sealed set: the nearest object changing identity without leaving
-sensor range (an oncoming object passing a slower one ahead). The approach estimate lags by up to 0.3 s there.
+Gap found by sealed set 5 and fixed in round 4: the nearest object changing identity without leaving sensor
+range (an oncoming object passing a slower one ahead) made the 0.3 s approach estimate lag. The gate now also uses
+a ~0.15 s least-squares estimate; the shadow checker still uses its 0.3 s method, so its own reaction there is
+slower than the gate's.
 
 ## 6. Status table
 

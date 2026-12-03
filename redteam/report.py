@@ -577,6 +577,11 @@ def render(R):
         "1,813 with no safeguard. Cause: an oncoming object emerging from behind a nearer one is not treated as newly "
         "visible, and the approach window mixes the two (details under 'The sealed-set residual', section 1). Not fixed "
         "in this round, by the pre-registration rule; pinned as a test.",
+        "**Round 4.** The set-5 cause was fixed: alongside the 0.3 s endpoint estimate, the gate now takes a "
+        "least-squares slope over the newest ~0.15 s (with its own noise floor) and uses the larger. Seed 5002235 moved "
+        "from a pinned failure to a regression test. Cost to normal use did not change (clean: 0 false stops, 107 slowed; "
+        "flaky: 22 false stops, 0 false handoffs, 232 slowed). Sets 1 to 5 were re-run as validation, then set 6 was "
+        "pre-registered at the code-freeze commit and run once.",
     ]
     for i, h in enumerate(hist, 1):
         w(f"{i}. {h}")

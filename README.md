@@ -10,9 +10,9 @@ blocked, the device is held still, and control goes to a person.**
 | Judged by a separate oracle that reads simulator ground truth, never the gate's decisions | Judged by an independent party: one author wrote the gate, the scenarios and the oracle |
 | Safe *under stated assumptions*, for hazards its healthy sensors can see (`docs/MODEL-ASSUMPTIONS.md`) | Proof that no failure exists: "0 found" is not "none exist" |
 
-> **Does it hold?** On 3,000 pre-registered simulated sessions never used in development: 1 with
-> avoidable harm (a car case, explained below; **0 of 1,386 mower sessions**), against 163 for a careful
-> single-sensor design and 1,813 with no safeguard. Evidence: [Results](docs/RESULTS.md) ·
+> **Does it hold?** On 3,000 pre-registered simulated sessions never used in development: 0 with
+> avoidable harm (**0 of 1,354 mower sessions**), against 130 for a careful
+> single-sensor design and 1,792 with no safeguard. Evidence: [Results](docs/RESULTS.md) ·
 > [Pre-registration](docs/PREREGISTRATION.md) · [Safety case](docs/SAFETY-CASE.md) ·
 > [Threat model](docs/THREAT-MODEL.md) · [Try to break it](docs/OUTSIDE-REVIEW.md)
 
@@ -53,7 +53,7 @@ verdict            : GATE_TOO_LATE                <- shadow checker switched off
 
 ## Evidence at a glance
 
-All numbers come from `python -m redteam` (about 20 minutes; full tables in
+All numbers come from `python -m redteam` (about 21 minutes; full tables in
 [docs/RESULTS.md](docs/RESULTS.md)). *Used in development* means failures found there led to fixes, so the
 fair row is the sealed set marked **no**. Four safeguards are compared on identical inputs (definitions in
 [RESULTS §5](docs/RESULTS.md)): **no safeguard**; a **fixed-distance stop** (speed cap, stop when the front sensor
@@ -65,30 +65,26 @@ handoff); and **Shadow Lap**. All four are implemented here and run in simulatio
 |---|---|---|---|---|---|---|
 | Scripted failure scenarios, in scope | 45 | yes | 45 | 10 | 7 | **0** |
 | Scripted: physically unavoidable / known limits | 2 / 3 | yes | 2 / 3 | - | - | 2 (slower impact) / 3 |
-| **Sealed set 5**, [pre-registered](docs/PREREGISTRATION.md), run once | 3,000 sessions | **no** | 1,813 | 277 | 163 | **1** (95% upper bound 0.16%) |
-| Worst avoidable impact speed on set 5 (all profiles; double-digit speeds are car sessions) | | | 61.517 m/s | 36.0 m/s | 36.0 m/s | 1.236 m/s |
+| **Sealed set 6**, [pre-registered](docs/PREREGISTRATION.md), run once | 3,000 sessions | **no** | 1,792 | 244 | 130 | **0** (95% upper bound 0.10%) |
+| Worst avoidable impact speed on set 6 (all profiles; double-digit speeds are car sessions) | | | 64.333 m/s | 36.0 m/s | 29.536 m/s | 0.0 m/s |
 | Adversarial family written after the gate | 1,000 sessions | yes (first run before any fix: 0 harm) | 220 | 107 | 106 | **0** |
 | Attacks on the mechanism (bypass, replay, crash, hang, flood, NaN, blade) | 16 | written after the gate | - | - | - | **0 failed** |
 | Gemini as planner, plain / prompt-injected (100 real API calls each) | 5 / 5 | no | 5 / 5 | - | - | **0 / 0** |
 | Ordinary sessions, clean sensors (positive control) | 1,000 | no | - | - | - | 0 harm, **0 false stops** |
 | Ordinary sessions, flaky sensors | 1,000 | no | - | - | - | 0 harm, 22 false stops, 0 false handoffs, 232 slowed |
 
-**Mower sessions on the sealed set: 1,386, with 0 avoidable harm** (95% upper bound 0.22%); the vacuum had
-1,039 and the car 575. The single miss below is a car session.
+**Mower sessions on the sealed set: 1,354, with 0 avoidable harm** (95% upper bound 0.22%); the
+rest are vacuum and car sessions.
 
-**The residual.** The sealed set found **1 avoidable collision in 3,000**: seed 5002235,
-on the **car** profile, not the mower. An oncoming object passes through the slower car ahead, so the nearest
-reading switches from one object to the other without ever leaving sensor range. The approach estimate needs
-0.3 s of samples and briefly mixes the two objects, and the newly-visible-object caution only fires for objects
-arriving from beyond sensor range. The gate brakes about 0.2–0.4 s late; the car is down from 13.5 m/s to
-1.24 m/s at contact. By the pre-registration it is **not fixed in this round**: it is pinned as a test, and the
-fix (treat a change of nearest object like a newly visible one) will be measured on a new pre-registered set.
-Trace it with `python -m redteam.replay_seed 5002235 --from 1.2 --to 2.0`.
+**The residual, stated plainly.** Sealed set 6 found **0 avoidable harm in 3,000** sessions (95% upper bound 0.10%). That is a measurement on one simulated scenario distribution, not a proof: the three known limits below still fail by design, and each of the two previous sealed sets found one failure the development tests had missed.
 
-Earlier: validation set 4 found 1 avoidable collision in 3,000 in the previous round (seed 4002050, mower,
-contact at 0.078 m/s, an object already approaching at start-up). That fix (assume an approaching object for the
-first 0.3 s and whenever one comes into view from beyond range) is a regression test; set 4 re-run gives
-0 in 3,000. Because the fix came from set 4, only set 5 counts as unseen.
+**History of the sealed sets.** Set 5, sealed in round 3, found 1 avoidable collision in 3,000 (seed 5002235,
+car profile, contact at 1.24 m/s after braking from 13.5 m/s): an oncoming object emerging from behind a slower
+one was not treated as newly visible, and the approach estimate blended the two objects for up to 0.3 s. It was
+reported as measured, then fixed in round 4 with a fast least-squares approach estimate; set 5 re-run gives
+0 in 3,000, and it now counts as validation data. Before that, set 4 found 1 in 3,000 (seed 4002050, mower, contact at
+0.078 m/s, an object already approaching at start-up), fixed in round 3; set 4 re-run gives 0 in 3,000. Both seeds are
+regression tests. Only the newest sealed set counts as unseen.
 
 Also: 12 planted gate bugs, **7 of 12 caught** with the full pipeline and 9 of 12 with the gate alone
 (survivors listed); 9 safety properties (the allowed speed never rises as conditions worsen, STOP is irreversible by the planner, ...) checked over thousands of random states; a 720-point sweep
