@@ -29,7 +29,7 @@ tested on a Honda device.)
 Python 3.12+, standard library only, nothing to install.
 
 ```bash
-git clone https://github.com/lk-nyoka/shadowlap-2.git && cd shadowlap-2
+git clone https://github.com/lk-nyoka/shadowlap-2.0 && cd shadowlap-2.0
 python -m shadowlap2 replay examples/logs/mower_range_stuck_safe.csv --profile robot_mower
 python -m shadowlap2 replay examples/logs/mower_range_stuck_safe.csv --profile robot_mower --layers-off shadow,handoff
 ```

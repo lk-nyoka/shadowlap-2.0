@@ -16,8 +16,8 @@ only uses it afterwards to measure the time margin.
 ## Run it
 
 ```
-git clone https://github.com/lk-nyoka/shadowlap-2.git
-cd shadowlap-2
+git clone https://github.com/lk-nyoka/shadowlap-2.0
+cd shadowlap-2.0
 python -m shadowlap2 replay examples/logs/mower_child_steps_in.mowerlog.jsonl
 ```
 

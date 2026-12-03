@@ -77,13 +77,13 @@ written but untested.
 
 ## Links
 
-- Repository: https://github.com/lk-nyoka/shadowlap-2
-- Results (generated): https://github.com/lk-nyoka/shadowlap-2/blob/main/docs/RESULTS.md
-- Safety case: https://github.com/lk-nyoka/shadowlap-2/blob/main/docs/SAFETY-CASE.md
-- Model assumptions: https://github.com/lk-nyoka/shadowlap-2/blob/main/docs/MODEL-ASSUMPTIONS.md
-- Demo walkthrough: https://github.com/lk-nyoka/shadowlap-2/blob/main/docs/WALKTHROUGH.md
-- Demo recording: https://github.com/lk-nyoka/shadowlap-2/blob/main/docs/demo.gif
-- CI runs: https://github.com/lk-nyoka/shadowlap-2/actions
+- Repository: https://github.com/lk-nyoka/shadowlap-2.0
+- Results (generated): https://github.com/lk-nyoka/shadowlap-2.0/blob/main/docs/RESULTS.md
+- Safety case: https://github.com/lk-nyoka/shadowlap-2.0/blob/main/docs/SAFETY-CASE.md
+- Model assumptions: https://github.com/lk-nyoka/shadowlap-2.0/blob/main/docs/MODEL-ASSUMPTIONS.md
+- Demo walkthrough: https://github.com/lk-nyoka/shadowlap-2.0/blob/main/docs/WALKTHROUGH.md
+- Demo recording: https://github.com/lk-nyoka/shadowlap-2.0/blob/main/docs/demo.gif
+- CI runs: https://github.com/lk-nyoka/shadowlap-2.0/actions
 
 ## Category awards
 
@@ -101,8 +101,8 @@ and enforcing a safe boundary (boundaries and drop edges, no blind motion for an
 ## How to evaluate it (testing / instructions field)
 
 ```
-git clone https://github.com/lk-nyoka/shadowlap-2.git
-cd shadowlap-2
+git clone https://github.com/lk-nyoka/shadowlap-2.0
+cd shadowlap-2.0
 python -m shadowlap2 replay examples/logs/mower_range_stuck_safe.csv --profile robot_mower
 python -m shadowlap2 replay examples/logs/mower_range_stuck_safe.csv --profile robot_mower --layers-off shadow,handoff
 python -m redteam --quick
