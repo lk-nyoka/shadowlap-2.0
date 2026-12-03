@@ -37,9 +37,14 @@ def sha(path):
 
 
 def git_commit():
+    """Short commit hash, with '+uncommitted-changes' if tracked source files differ from it."""
     try:
-        return subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True,
-                              text=True, timeout=10).stdout.strip() or "uncommitted"
+        h = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True,
+                           text=True, timeout=10).stdout.strip() or "no-commit"
+        dirty = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no", "--", "shadowlap2",
+                                "redteam", "tests", "examples"], cwd=ROOT, capture_output=True, text=True,
+                               timeout=10).stdout.strip()
+        return h + ("+uncommitted-changes" if dirty else "")
     except Exception:
         return "unknown"
 

@@ -37,7 +37,7 @@ flowchart LR
 git clone https://github.com/lk-nyoka/shadowlap-2.git
 cd shadowlap-2
 python -m redteam            # about 10 minutes on 2 cores; regenerates docs/RESULTS.md, exit 1 if any check fails
-python -m redteam --quick    # about 1.5 minutes, same checks on smaller samples (what CI runs on every OS)
+python -m redteam --quick    # about 2 minutes, same checks on smaller samples (what CI runs on every OS)
 ```
 
 ![Replaying a recorded mower log: the gate vetoes, then hands off 0.55 s before the recorded collision](docs/demo.gif)
