@@ -6,15 +6,15 @@ a person in while the device is held safe.** Each sub-claim lists its evidence a
 
 | # | Claim | Evidence (in this repository) | Status | Missing |
 |---|---|---|---|---|
-| C1 | Unsafe motion is prevented within the supported model | catalog 0/45 harm in scope; adversarial family 0/1,000; sweep 0/720; held-out fuzz set 4: 1/3,000 (start-up blind spot, RESULTS 14) | tested in simulation; one known residual | the start-up fix measured on fresh seeds; real-device runs |
+| C1 | Unsafe motion is prevented within the supported model | catalog 0/45 harm in scope; adversarial family 0/1,000; sweep 0/720; **sealed set 5 (pre-registered): 1/3,000** against 163 for the conventional rung (seed 5002235, car, object emerging from behind a nearer one; RESULTS 1); validation set 4's start-up residual fixed and now a regression test | tested in simulation; one known residual | the change-of-nearest-object fix measured on a new pre-registered set; real-device runs |
 | C2 | The allowed speed never rises as conditions worsen | property tests over thousands of random states (`tests/test_properties.py`) | tested | formal proof |
-| C3 | Degraded sensors cannot silently authorise unsafe speed | six health rules, shadow checker, bumper-style comparison, ablation (RESULTS 4) | tested | the 3 known limits; real sensor noise |
-| C4 | The planner cannot bypass the gate | signed single-writer guard, bypass attacks (RESULTS 8) | protocol tested in one process | the guard on separate hardware (`docs/HARDWARE-PATH.md`) |
+| C3 | Degraded sensors cannot silently authorise unsafe speed | seven health rules, shadow checker, the four-rung baseline ladder (the conventional rung has full health checks and still fails 7/45), ablation (RESULTS 4) | tested | the 3 known limits; real sensor noise |
+| C4 | The planner cannot bypass the gate | signed single-writer guard, 16 bypass attacks including blade-left-on (RESULTS 8) | protocol tested in one process; Arduino guard written, not tested | the guard on separate hardware (`docs/HARDWARE-PATH.md`) |
 | C5 | STOP stays effective during failures | STOP latch in the pipeline and in the guard; crash, hang, flood, reboot attacks (RESULTS 8) | protocol tested | hardware STOP circuit |
 | C6 | A failure of the safety software stops the motor | exception -> stop and handoff; watchdog expiry; property `test_stop_cannot_be_reversed` | tested | worst-case timing on target hardware |
 | C7 | A person can regain control, and is never on the critical path | stop first, then alert; SAFE_HOLD if nobody answers; resume needs healthy sensors (RESULTS 10) | tested in simulation | real alert delivery and acknowledgement |
 | C8 | Ordinary safe movement is not unnecessarily blocked | positive controls: clean and flaky ordinary sessions (RESULTS 12) | tested | real-world nuisance rates |
-| C9 | The evaluator can detect a wrong gate | mutation test, oracle independence test (RESULTS 5, docs/ORACLE-DESIGN.md) | tested, partial independence | an outside re-implementation |
+| C9 | The evaluator can detect a wrong gate | mutation test (12 mutants, survivors explained), oracle independence test, pre-registered sealed set (RESULTS 5, docs/ORACLE-DESIGN.md, docs/PREREGISTRATION.md) | tested, partial independence | outside reviewers (`docs/OUTSIDE-REVIEW.md`); an outside re-implementation |
 | C10 | Every intervention can be explained and re-checked | hash-chained Safety Receipts, `verify-receipts` (README "Try it") | implemented and tested | - |
 
 **Out of the argument (non-claims):** certification; real hardware; turning and side hazards; hazards no

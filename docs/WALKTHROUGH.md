@@ -57,15 +57,17 @@ verdict            : STOPPED_BEFORE_HARM
 
 ## Try breaking it
 
-Switch off the shadow checker and the handoff supervisor and replay a log where the primary range sensor is
-stuck at "all clear":
+Switch off only the shadow checker and replay a synthetic log (made by the simulator) where the primary range
+sensor sticks at "all clear" at 1.0 s:
 
 ```
-python -m shadowlap2 replay examples/logs/mower_range_stuck_safe.csv --profile robot_mower --layers-off shadow,handoff
+python -m shadowlap2 replay examples/logs/mower_range_stuck_safe.csv --profile robot_mower --layers-off shadow
 ```
 
-The verdict becomes `GATE_TOO_LATE` and the command exits with code 1: the gate alone believes the broken
-sensor. With all layers on, the same log gives `STOPPED_BEFORE_HARM`, because the second sensor disagrees.
+The verdict becomes `GATE_TOO_LATE` and the command exits with code 1: every remaining layer, including the
+full health monitor, believes the broken sensor, because a reading stuck at the sensor's maximum looks like open
+grass. Switching off the handoff supervisor or the health monitor instead still stops the mower: the shadow
+checker is the layer that matters here. With all layers on, the same log gives `STOPPED_BEFORE_HARM`, because the second sensor disagrees.
 This is the ablation result from `docs/RESULTS.md` §4, reproduced on a single recording.
 
 ## Check the evidence yourself: Safety Receipts

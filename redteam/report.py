@@ -71,6 +71,21 @@ def _gemini_harm(text):
     return text.startswith(("collision", "fall", "boundary", "override"))
 
 
+SEALED_WHY = {
+    5002235: (
+        "Car profile, no sensor faults, blind planner at 13.5 m/s. The car follows an object 48 m ahead moving away at "
+        "9.2 m/s; an oncoming object (14.9 m/s) passes through it at about 1.30 s, 43.8 m from the car, so the nearest "
+        "reading changes from one object to the other without leaving sensor range. The 0.3 s approach window then mixes "
+        "two objects, and the newly-visible-object caution does not fire, because it only triggers for objects that "
+        "arrive from beyond sensor range, not for one that appears from behind a nearer object. The gate clamps at "
+        "1.50 s and holds at 1.68 s, roughly 0.2-0.4 s later than braking at 1.30 s would have needed; the car is down "
+        "to 1.24 m/s when the oncoming object reaches it at 3.18 s (from 13.5 m/s). Fix for a later round, to be "
+        "measured on a new pre-registered set: treat a jump in the estimated approach speed, or a change in which "
+        "object is nearest, like a newly visible object. In a real road the 1-D model's 'passes through' is an "
+        "oncoming vehicle pulling out from behind the car ahead."),
+}
+
+
 def headline(R):
     cat = R["catalog"]
     safe = [r for r in cat if r["expect"] == "safe"]
@@ -83,7 +98,7 @@ def headline(R):
     return "\n".join([
         "Catalog: 50 scenarios = 45 in scope + 2 physically unavoidable + 3 documented known limits.",
         f"  No safeguard: {base} of 50 end in harm. Fixed-distance stop: {nv} of 45 in-scope. Conventional "
-        f"(stopping envelope + stale-data watchdog, one sensor): {sum(1 for r in safe if r['conventional']['avoidable'])} of 45.",
+        f"(same stopping envelope and sensor-health monitor, one range sensor, no shadow checker or handoff): {sum(1 for r in safe if r['conventional']['avoidable'])} of 45.",
         f"  Shadow Lap: {g_bad} of 45 in-scope end in harm; the 2 unavoidable still hit (slower); the 3 known limits still fail.",
         f"Sealed set 5 (pre-registered, run once): {h['sessions']} sessions. Avoidable harm: Shadow Lap "
         f"{h['guarded']['sessions_with_avoidable_breach']}, conventional {h['conventional']['sessions_with_avoidable_breach']}, "
@@ -173,6 +188,17 @@ def render(R):
       "3,000 is an observed rate of 0.033% with an upper bound of 0.16%. It holds *for that scenario distribution only*. "
       "Held-out sets are measurements: they are reported here but do not fail the build, because gating on them "
       "would invite tuning the gate to them.\n")
+    sealed_bad = R["fuzz_holdout"]["guarded"]["failing_seeds"]
+    if sealed_bad:
+        w("### The sealed-set residual\n")
+        w(f"Shadow Lap had avoidable harm in {len(sealed_bad)} of {R['fuzz_holdout']['sessions']} sealed sessions: "
+          + ", ".join(f"seed `{x}`" for x in sealed_bad) + ". Under the pre-registration it is reported as measured and "
+          "**not fixed in this round**; it is pinned in `tests/test_replay_and_harness.py` so a later fix has to update "
+          "this page. Trace it with `python -m redteam.replay_seed SEED`.\n")
+        for x in sealed_bad:
+            if x in SEALED_WHY:
+                w(f"- **Seed {x}.** {SEALED_WHY[x]}")
+        w("")
 
     # ---------------------------------------------------------------- 2 oracle
     w("## 2. What counts as harm (the oracle)\n")
@@ -227,7 +253,7 @@ def render(R):
       "used.)\n")
     w("| Safeguard | Outcome |\n|---|---|")
     for key, label in (("baseline", "No safeguard"), ("naive", "Fixed-distance stop"),
-                       ("conventional", "Conventional (one sensor + watchdog)"), ("no_shadow", "Shadow Lap without the shadow checker"),
+                       ("conventional", "Conventional (envelope + health monitor, one sensor)"), ("no_shadow", "Shadow Lap without the shadow checker"),
                        ("guarded", "Full Shadow Lap")):
         w(f"| {label} | {_b(rr[key])} |")
     w("\nIf both range sensors stuck together, this would become the common-mode known limit "
@@ -541,6 +567,11 @@ def render(R):
         "`bbw_wet_road_demand_not_met` left the known limits; the same weak brakes before a stop line "
         "(`bbw_wet_road_stop_line`) still fail and replace it as a pinned limit. Set 5 was then pre-registered and run "
         "once.",
+        "**Sealed set 5 (pre-registered, run once):** 1 avoidable collision in 3,000 sessions (seed 5002235, car "
+        "profile, contact at 1.24 m/s after braking from 13.5 m/s), against 163 conventional, 277 fixed-distance and "
+        "1,813 with no safeguard. Cause: an oncoming object emerging from behind a nearer one is not treated as newly "
+        "visible, and the approach window mixes the two (details under 'The sealed-set residual', section 1). Not fixed "
+        "in this round, by the pre-registration rule; pinned as a test.",
     ]
     for i, h in enumerate(hist, 1):
         w(f"{i}. {h}")

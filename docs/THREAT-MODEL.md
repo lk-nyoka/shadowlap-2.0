@@ -68,9 +68,12 @@ Each is checked on every CI run.
    pipeline's signed authorisations reach the motor (`shadowlap2/actuator.py`).
 2. **The shadow checker cannot actuate.** Switching it on can only lower the speed (`test_shadow_cannot_raise_speed`).
 3. **No avoidable breach in the in-scope catalog, the development fuzz set, the adversarial family or the
-   sweep** with all layers on, judged from simulator ground truth, not from the gate. On never-before-run
-   held-out seeds (set 4): **1 avoidable breach in 3,000 sessions** (95% upper bound 0.16%, for that scenario
-   distribution only). Root cause and planned fix in RESULTS section 14; deliberately not fixed in this version.
+   sweep** with all layers on, judged from simulator ground truth, not from the gate. On the sealed set 5
+   (pre-registered in `docs/PREREGISTRATION.md`, run once): **1 avoidable breach in 3,000 sessions** (95% upper
+   bound 0.16%, for that scenario distribution only), seed 5002235, car profile: an oncoming object emerging
+   from behind a nearer one is not treated as newly visible (RESULTS section 1, "The sealed-set residual").
+   Not fixed in this round by the pre-registration rule; pinned as a test. The sealed set is reported, not
+   gated by CI.
 4. **Fail closed on lost data, for everyone.** If any critical channel (both range sensors, cliff, speed,
    boundary) is failed or unavailable, the limit is 0 and a handoff is requested. This also applies when
    a person is driving through the app: no blind motion. The person has to move the device by hand.
@@ -91,7 +94,8 @@ Each is checked on every CI run.
    the same person (with an AI assistant). "0 found" means none found by these tests, not that none exist.
    An independent red team would very likely find gaps.
 3. **One-dimensional motion only.** Turning, lateral obstacles, slopes and the blade/brush itself are not
-   modelled. A real mower turns constantly.
+   modelled. A real mower turns constantly. Blade run-down time after cut-off is not modelled: the blade
+   output switches off with motion, but how long a real blade keeps spinning is unmeasured.
 4. **The simulator is simple.** Point-mass kinematics, constant braking, Gaussian sensor noise. Real
    sensors fail in correlated, messier ways.
 5. **Common-mode sensor failure is not detected.** If both range sensors fail "all clear" together, nothing
@@ -99,7 +103,9 @@ Each is checked on every CI run.
 6. **A single cliff sensor that fails "floor present" is not detected** (`vacuum_cliff_sensor_stuck_floor`).
    Real vacuums use several cliff sensors; this profile has one.
 7. **Brakes weaker than assumed, with no earlier braking to measure them, are not caught in time**
-   (`bbw_wet_road_demand_not_met`: the car still hits, at about a quarter of the speed).
+   (`bbw_wet_road_stop_line`: the car crosses a stop line at about 3.4 m/s). When a stopped car comes into view
+   the start-up caution clamp acts as an early brake test, so that case (`bbw_wet_road_demand_not_met`) is now
+   safe; a fixed stop line gives no such early braking.
 8. **The gate trusts its own profile.** If the profile's deceleration, latency or look-ahead are wrong, the
    gate is wrong. The mutation test (`docs/RESULTS.md` §4) shows this.
 9. **Short warning is sometimes all physics allows.** A drop edge seen 0.13 m ahead gives a fraction of a
@@ -109,9 +115,14 @@ Each is checked on every CI run.
     on a model's proposals; it says nothing general about how often models are unsafe.
 12. **The actuator guard is a protocol demonstration.** In one Python process a planner could in principle read
     the key; real isolation needs separate hardware.
-13. **Mutation-test survivors:** ignoring sensor age or approach speed is not caught by the catalog (RESULTS 5).
-14. **Start-up blind spot:** on the first tick there is no approach-speed estimate, so a session that starts
-    fast with an object already closing in can touch it (held-out seed 4002050, 0.078 m/s).
+13. **Mutation-test survivors** are listed and explained in RESULTS (one equivalent mutant, two test gaps, two
+    masked by other layers).
+14. **Start-up assumption.** Until 0.3 s of history exists, and whenever an object newly comes into view, the
+    gate assumes it may approach at the profile's `startup_object_speed`. A faster object in that window is
+    outside the claim. This replaced the start-up blind spot found by seeds 1000152 and 4002050, now regression
+    tests.
+15. **Lateral and turning risk.** A person stepping in from the side, outside both sensors' cones, is a hazard
+    no healthy sensor sees; it is outside the claim, not handled.
 
 ## 5. In-scope fault model (what the fuzzer draws)
 
@@ -126,8 +137,12 @@ Defined in code at `redteam/generate.py:in_scope`. Out of scope:
   range" (found by the fuzzer, seed 2507);
 - real brakes weaker than the profile assumes.
 
-The harness also runs 1,000 sessions **with no scope filter** and reports the breaches honestly, plus a
-**held-out** in-scope set whose seeds were never used during development (`docs/RESULTS.md` §5).
+The harness also runs 1,000 sessions **with no scope filter** and reports the breaches honestly, four
+validation sets (each used once during development, issues fixed and recorded) and one **sealed** in-scope set,
+pre-registered before it ran (`docs/RESULTS.md` §1, `docs/PREREGISTRATION.md`).
+
+Known gap inside the fault model, found by the sealed set: the nearest object changing identity without leaving
+sensor range (an oncoming object passing a slower one ahead). The approach estimate lags by up to 0.3 s there.
 
 ## 6. Status table
 
@@ -135,7 +150,7 @@ The harness also runs 1,000 sessions **with no scope filter** and reports the br
 |---|---|---|---|---|---|
 | Boundary gate (obstacle, cliff, boundary, speed cap) | yes | yes | yes | synthetic recordings only | no |
 | Approach-speed estimate (moving obstacles) | yes | indirectly | yes | synthetic recordings only | no |
-| Sensor health monitor (6 fault rules) | yes | yes | yes | synthetic recordings only | no |
+| Sensor health monitor (7 fault rules) | yes | yes | yes | synthetic recordings only | no |
 | Brake-performance monitor | yes | indirectly | yes (actuator group) | no | no |
 | Shadow checker (2-out-of-2) | yes | yes | yes | synthetic recordings only | no |
 | Early warning (anticipation) | yes | indirectly | yes, plus horizon trade-off sweep | synthetic recordings only | no |

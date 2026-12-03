@@ -23,3 +23,19 @@ Written and pushed **before** set 5 was run, so the commit timestamp shows the p
    3,000 in round 2, now a regression test). Only set 5 is sealed.
 4. CI's quick mode runs the first 300 seeds of set 5 on every push *after* this run. That does not change the
    result, because the code is frozen for this round.
+
+*Clarification added after registration, before the run finished (wording only; no change to the plan or code):*
+"conventional" above is `Layers(shadow=False, handoff=False)`: the same stopping envelope **and the full
+sensor-health monitor** (dropped, stale, frozen, stuck, noisy, out-of-range, future-stamped), on one range
+sensor, with no shadow checker, no early warning and no handoff. "Stale-data watchdog" undersold it.
+
+## Outcome (added after the run)
+
+Run once on commit `5954f3d` code. The results manifest says `2029ce9+uncommitted-changes` because
+documentation and tool templates were being edited while it ran; its pinned sha256 hashes of the gate, monitor,
+shadow, handoff, pipeline, profiles, oracle, actuator and receipt modules match `5954f3d` exactly, and
+`git diff 5954f3d -- shadowlap2/` is empty. Harness text and tooling changed afterwards.
+Sessions with avoidable harm out of 3,000: **Shadow Lap 1** (95% upper bound 0.16%), conventional 163,
+fixed-distance stop 277, no safeguard 1,813. The one failure is seed 5002235 (car profile): an oncoming object
+emerging from behind a nearer one is not treated as newly visible. As registered, it is reported as measured,
+not fixed in this round, and pinned as a test. Full explanation: `docs/RESULTS.md`, section 1.

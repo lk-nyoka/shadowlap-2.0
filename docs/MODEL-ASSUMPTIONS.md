@@ -37,7 +37,8 @@ v\,(\tau + \Delta t + t_{age}) + \frac{v^2}{2a} \;\le\; d - m - 2\sigma - d_{app
 | Measurement error `sigma` | estimated online from the last 12 samples | computed per tick | validate the noise model against a real sensor log (`tools/capture_log.py`) |
 | Margin `m` | 0.10 m (doubled when degraded) | configured | set from the device's own tolerances and the standard it follows |
 | Cliff look-ahead | 0.45 m | **assumed** | measure where the real cliff sensor actually points |
-| Moving hazards | approach speed from range change over 0.3 s, both sensors | computed | objects faster than the sensors can track are outside the claim |
+| Moving hazards | approach speed from range change over 0.3 s, both sensors; only windows where no reading is at the sensor's maximum | computed | objects faster than the sensors can track are outside the claim |
+| Start-up and newly visible objects | assumed approaching at `startup_object_speed` (mower and vacuum 1.5 m/s, car 15 m/s) until 0.3 s of history exists, and again whenever an object appears from beyond sensor range | **configured** | a faster object at start-up is outside the claim; the clamp briefly slows the device when an object comes into view |
 | Surface, slope, wheel slip | not modelled | **not covered** | covered only via a conservative `a` |
 | Motion | forward only (one dimension) | **not covered** | turning and side hazards need a swept-footprint check |
 | Gate execution time | p99 below 0.2 ms in Python on a cloud VM | measured here, not on a device | worst-case timing on the target hardware |

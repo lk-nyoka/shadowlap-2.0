@@ -25,6 +25,8 @@
 const uint8_t PIN_ENABLE = 9;      // PWM to driver EN (TB6612 PWMA or L298N ENA), 10k pull-down to GND
 const uint8_t PIN_DIR = 8;         // fixed forward direction
 const uint8_t PIN_STOP = 2;        // STOP button to GND, internal pull-up
+const uint8_t PIN_BLADE = 10;      // blade enable: HIGH only while motion is authorised. On the bench wire an LED
+                                   // (with a 220 ohm resistor), never a blade. 10k pull-down to GND keeps it off.
 const uint16_t V_CAP_MM_S = 800;   // hard cap, same as the mower profile's 0.8 m/s
 const uint16_t TTL_MAX_MS = 200;   // never trust an authorisation for longer than this
 const char KEY[] = "change-this-pairing-key";
@@ -38,11 +40,13 @@ volatile bool stopLatched = false;
 
 void onStop() { stopLatched = true; }
 
-void motorOff() { analogWrite(PIN_ENABLE, 0); }
+void motorOff() { analogWrite(PIN_ENABLE, 0); digitalWrite(PIN_BLADE, LOW); }
 
 void setup() {
   pinMode(PIN_ENABLE, OUTPUT);
   motorOff();
+  pinMode(PIN_BLADE, OUTPUT);
+  digitalWrite(PIN_BLADE, LOW);
   pinMode(PIN_DIR, OUTPUT);
   digitalWrite(PIN_DIR, HIGH);
   pinMode(PIN_STOP, INPUT_PULLUP);
@@ -108,6 +112,8 @@ void loop() {
     else len = 0;                                   // overlong line: drop it
   }
   bool ok = paired && !stopLatched && millis() < expiresAt;
-  if (ok) analogWrite(PIN_ENABLE, map(speedMmS, 0, V_CAP_MM_S, 0, 255));
-  else { motorOff(); if (millis() >= expiresAt) speedMmS = 0; }
+  if (ok) {
+    analogWrite(PIN_ENABLE, map(speedMmS, 0, V_CAP_MM_S, 0, 255));
+    digitalWrite(PIN_BLADE, speedMmS > 0 ? HIGH : LOW);   // same rule as ActuatorGuard.blade_enabled
+  } else { motorOff(); if (millis() >= expiresAt) speedMmS = 0; }
 }

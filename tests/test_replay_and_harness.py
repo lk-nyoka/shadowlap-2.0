@@ -28,7 +28,7 @@ def _cli(args):
 
 class TestReplay(unittest.TestCase):
     def test_every_example_log(self):
-        logs = sorted(glob.glob(os.path.join(LOGS, "*")))
+        logs = sorted(p for p in glob.glob(os.path.join(LOGS, "*")) if os.path.isfile(p))
         self.assertGreaterEqual(len(logs), 6)
         for path in logs:
             name = os.path.basename(path)
@@ -94,6 +94,13 @@ class TestHarness(unittest.TestCase):
         for seed in (3002352, 1000152, 4002050):
             b = [x for x in judge(run(fuzz_session(seed), forks=False)) if x.avoidable]
             self.assertEqual(b, [], f"seed {seed} breaches again: {[x.as_dict() for x in b]}")
+
+    def test_sealed_set5_residual_is_pinned(self):
+        """Sealed set 5 found seed 5002235 (an oncoming object emerging from behind a nearer one, car profile).
+        Not fixed in round 3 by the pre-registration rule. If this starts passing, a fix landed: move the seed
+        to the regression test above and update docs/RESULTS.md, README and SUBMISSION."""
+        b = [x for x in judge(run(fuzz_session(5002235), forks=False)) if x.avoidable]
+        self.assertTrue(b, "seed 5002235 no longer breaches - update the docs and make it a regression test")
 
     def test_scope_filter(self):
         sc = Scenario("t", "t", faults=[Fault("cliff", "stuck_safe", 0.0)])

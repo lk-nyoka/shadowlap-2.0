@@ -85,7 +85,25 @@ def main(argv=None):
     ap.add_argument("--no-write", action="store_true", help="run the checks but do not rewrite docs/RESULTS.md")
     ap.add_argument("--rerender", action="store_true",
                     help="rebuild docs/RESULTS.md from results/results-full.json and the latest results/gemini.json")
+    ap.add_argument("--only", metavar="SCENARIO",
+                    help="run one catalog scenario under every safeguard and print the result (writes nothing)")
     a = ap.parse_args(argv)
+    if a.only:
+        from .catalog import catalog
+        from .run import eval_scenario
+        by_name = {s.name: s for s in catalog()}
+        if a.only not in by_name:
+            raise SystemExit(f"unknown scenario {a.only!r}; names are in redteam/catalog.py")
+        sc = by_name[a.only]
+        res = eval_scenario(sc, tuple(CONFIGS) + ("naive",))
+        print(f"{sc.name}  profile={sc.profile}  expect={sc.expect}")
+        for cfg in ("baseline", "naive", "conventional", "guarded"):
+            r = res[cfg]
+            print(f"  {cfg:<13} harm={'yes' if r['breaches'] else 'no ':<3} avoidable={'yes' if r['avoidable'] else 'no '} "
+                  f"breaches={r['breaches']}")
+        print("baseline = no safeguard, naive = fixed-distance stop, guarded = Shadow Lap. "
+              "Trace it: python -m redteam.replay_seed " + sc.name)
+        return 0
     if a.rerender:
         with open(os.path.join(ROOT, "results", "results-full.json"), encoding="utf-8") as f:
             R = json.load(f)
@@ -130,7 +148,7 @@ def main(argv=None):
     fz5 = run_fuzz(n["fuzz"], "in", ladder, start=sealed_start)
     R["fuzz_holdout"] = fuzz_summary(fz5, ladder)
     step(f"adversarial family: {n['adv']} sessions (hostile planners, new fault kinds), with the naive baseline")
-    R["adversarial"] = fuzz_summary(run_adversarial(n["adv"]), ("guarded", "baseline", "naive"))
+    R["adversarial"] = fuzz_summary(run_adversarial(n["adv"]), ("guarded", "baseline", "naive", "conventional"))
     first = os.path.join(ROOT, "results", "adversarial_first_run.json")
     if os.path.exists(first):
         fr = json.load(open(first, encoding="utf-8"))

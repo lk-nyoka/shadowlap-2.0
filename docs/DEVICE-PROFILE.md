@@ -4,8 +4,9 @@ The flagship case. The vacuum and the brake-by-wire car are secondary profiles t
 different numbers; they are not developed products, and nothing here suggests automotive readiness.
 
 **Why a mower.** In September 2024 the UK Office for Product Safety and Standards recalled Honda Miimo robotic
-mowers (notice 2407-0132): wear on a sensor's mounting shaft could leave the sensor stuck so that it failed
-to detect obstacles, a serious injury risk to vulnerable people in the working area
+mowers, models HRM1000 to HRM4000 Live (notice 2407-0132). The notice describes a manufacturing defect in the
+sensor's mounting shaft: with repeated contact with obstacles over time, the sensor could get stuck, so the
+mower might not detect an obstacle, a serious injury risk to people in the working area
 ([GOV.UK notice](https://www.gov.uk/product-safety-alerts-reports-recalls/product-recall-honda-miimo-robotic-lawn-mower-2407-0132)).
 A planner that keeps driving on a sensor that still reports, but no longer sees, is exactly the failure
 Shadow Lap targets (`mower_range_stuck_safe`). The recall is the motivation; nothing here was tested on a

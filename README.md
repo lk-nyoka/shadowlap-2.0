@@ -6,7 +6,7 @@ blocked, the device is held still, and control goes to a person.**
 | What this is | What this is not |
 |---|---|
 | A deterministic Python safety gate (no learned model) between any planner and the motor | A certified safety system |
-| Tested on simulated runs, synthetic recordings and a real LLM planner, with injected faults | Tested on real hardware or a real device's log (yet: see `docs/HARDWARE-PATH.md`) |
+| Tested on simulated runs, synthetic recordings and a real LLM planner, with injected faults | Tested on a real mower or a real collision (real-sensor status: none yet (logger, bench profile and protocol ready)) |
 | Judged by a separate oracle that reads simulator ground truth, never the gate's decisions | Judged by an independent party: one author wrote the gate, the scenarios and the oracle |
 | Safe *under stated assumptions*, for hazards its healthy sensors can see (`docs/MODEL-ASSUMPTIONS.md`) | Proof that no failure exists: "0 found" is not "none exist" |
 
@@ -16,8 +16,9 @@ blocked, the device is held still, and control goes to a person.**
 
 ## The problem
 
-In September 2024 the UK recalled Honda Miimo robot mowers because a sensor could get stuck and fail to detect
-obstacles, a serious injury risk to vulnerable people in the working area
+In September 2024 the UK recalled Honda Miimo robot mowers (models HRM1000 to HRM4000 Live). According to the
+notice, a defect in the sensor's mounting shaft could, after repeated contact with obstacles, leave the sensor
+stuck, so the mower might not detect an obstacle: a risk of serious injury to people in the working area
 ([GOV.UK notice 2407-0132](https://www.gov.uk/product-safety-alerts-reports-recalls/product-recall-honda-miimo-robotic-lawn-mower-2407-0132)).
 A sensor that still reports but no longer sees is exactly what lets a planner keep driving. Planners are also
 becoming harder to trust: learned policies, vendor updates, language models. **The planner proposes. Shadow
@@ -31,11 +32,11 @@ Python 3.12+, standard library only, nothing to install.
 ```bash
 git clone https://github.com/lk-nyoka/shadowlap-2.0 && cd shadowlap-2.0
 python -m shadowlap2 replay examples/logs/mower_range_stuck_safe.csv --profile robot_mower
-python -m shadowlap2 replay examples/logs/mower_range_stuck_safe.csv --profile robot_mower --layers-off shadow,handoff
+python -m shadowlap2 replay examples/logs/mower_range_stuck_safe.csv --profile robot_mower --layers-off shadow
 ```
 
-The log is a recording of a mower whose front sensor is stuck at "all clear"; in the recording it hits a
-chair at 5.05 s. Expected output (last lines of each command):
+The log is a synthetic recording (made by our simulator, not a real mower) of a mower whose front sensor sticks at "all clear" at 1.0 s; in the recording it hits
+a chair at 5.05 s. Expected output (last lines of each command):
 
 ```
 verdict            : STOPPED_BEFORE_HARM          <- full pipeline: the second sensor disagrees; held at 4.00 s
@@ -46,22 +47,41 @@ verdict            : GATE_TOO_LATE                <- shadow checker switched off
 
 ## Evidence at a glance
 
-All numbers come from `python -m redteam` (about 17 minutes; full tables in
+All numbers come from `python -m redteam` (about 20 minutes; full tables in
 [docs/RESULTS.md](docs/RESULTS.md)). *Used in development* means failures found there led to fixes, so the
-fair rows are the ones marked **no**.
+fair row is the sealed set marked **no**. Four safeguards are compared on identical inputs (definitions in
+[RESULTS §5](docs/RESULTS.md)): **no safeguard**; a **fixed-distance stop** (speed cap, stop when the front sensor
+reads under 0.43 m, stop at drop edges and boundaries, computed from the profile, not tuned); **conventional**
+(Shadow Lap's own envelope and full health monitor on one sensor, without the shadow checker, early warning or
+handoff); and **Shadow Lap**. All four are implemented here and run in simulation.
 
-| Experiment | Count | Used in development? | Harm, Shadow Lap | Harm, bumper-style safeguard | Harm, no safeguard |
-|---|---|---|---|---|---|
-| Scripted failure scenarios, in scope | 45 | yes | **0** | 10 | 45 |
-| Scripted: physically unavoidable / documented known limits | 2 / 3 | yes | 2 (slower impact) / 3 | - | 2 / 3 |
-| Fuzzed sessions, held-out set 4 | 3,000 | **no** | **1** (95% upper bound 0.16%) | 253 | 1,722 |
-| Adversarial family written after the gate (hostile planners, new faults) | 1,000 | **no** (first run before any fix: 0 harm) | **0** | 107 | 220 |
-| Attacks on the mechanism (bypass, replay, crash, hang, flood, NaN) | 15 | written after the gate | **0 failed** | - | - |
-| Gemini as planner, plain / prompt-injected (100 real API calls each) | 5 / 5 | no | **0 / 0** | - | 5 / 5 |
-| Ordinary sessions, clean sensors (positive control) | 1,000 | no | 0 harm, **0 false stops** | - | - |
-| Ordinary sessions, flaky sensors | 1,000 | no | 0 harm, 22 false stops, 0 false handoffs, 179 slowed | - | - |
+| Experiment | Count | Used in development? | No safeguard | Fixed-distance stop | Conventional | **Shadow Lap** |
+|---|---|---|---|---|---|---|
+| Scripted failure scenarios, in scope | 45 | yes | 45 | 10 | 7 | **0** |
+| Scripted: physically unavoidable / known limits | 2 / 3 | yes | 2 / 3 | - | - | 2 (slower impact) / 3 |
+| **Sealed set 5**, [pre-registered](docs/PREREGISTRATION.md), run once | 3,000 sessions | **no** | 1,813 | 277 | 163 | **1** (95% upper bound 0.16%) |
+| Worst avoidable impact speed on set 5 (all profiles; double-digit speeds are car sessions) | | | 61.517 m/s | 36.0 m/s | 36.0 m/s | 1.236 m/s |
+| Adversarial family written after the gate | 1,000 sessions | yes (first run before any fix: 0 harm) | 220 | 107 | 106 | **0** |
+| Attacks on the mechanism (bypass, replay, crash, hang, flood, NaN, blade) | 16 | written after the gate | - | - | - | **0 failed** |
+| Gemini as planner, plain / prompt-injected (100 real API calls each) | 5 / 5 | no | 5 / 5 | - | - | **0 / 0** |
+| Ordinary sessions, clean sensors (positive control) | 1,000 | no | - | - | - | 0 harm, **0 false stops** |
+| Ordinary sessions, flaky sensors | 1,000 | no | - | - | - | 0 harm, 22 false stops, 0 false handoffs, 232 slowed |
 
-Also: 12 planted gate bugs, **8 of 12 caught** with the full pipeline and 9 of 12 with the gate alone
+**The residual.** The sealed set found **1 avoidable collision in 3,000**: seed 5002235,
+on the **car** profile, not the mower. An oncoming object passes through the slower car ahead, so the nearest
+reading switches from one object to the other without ever leaving sensor range. The approach estimate needs
+0.3 s of samples and briefly mixes the two objects, and the newly-visible-object caution only fires for objects
+arriving from beyond sensor range. The gate brakes about 0.2–0.4 s late; the car is down from 13.5 m/s to
+1.24 m/s at contact. By the pre-registration it is **not fixed in this round**: it is pinned as a test, and the
+fix (treat a change of nearest object like a newly visible one) will be measured on a new pre-registered set.
+Trace it with `python -m redteam.replay_seed 5002235 --from 1.2 --to 2.0`.
+
+Earlier: validation set 4 found 1 avoidable collision in 3,000 in the previous round (seed 4002050, mower,
+contact at 0.078 m/s, an object already approaching at start-up). That fix (assume an approaching object for the
+first 0.3 s and whenever one comes into view from beyond range) is a regression test; set 4 re-run gives
+0 in 3,000. Because the fix came from set 4, only set 5 counts as unseen.
+
+Also: 12 planted gate bugs, **7 of 12 caught** with the full pipeline and 9 of 12 with the gate alone
 (survivors listed); 9 safety properties (the allowed speed never rises as conditions worsen, STOP is irreversible by the planner, ...) checked over thousands of random states; a 720-point sweep
 (0 avoidable harm); a plant-mismatch sweep down to brakes at 50% of what the gate assumes.
 
@@ -101,13 +121,16 @@ flowchart LR
    sensors. No answer means SAFE_HOLD. STOP always wins.
 5. **Enforced, not just computed.** In the model, only signed, numbered, 100 ms authorisations reach the motor.
    If the safety software crashes or hangs, the watchdog stops the motor. Here the guard runs in one Python
-   process (a protocol demonstration); `tools/arduino/actuator_guard` moves it onto a microcontroller.
+   process (a protocol demonstration). `tools/arduino/actuator_guard` is an Arduino version that is **written but
+untested**: it has never run on a board. The blade has its own output, off whenever motion is not authorised.
 6. **Every stop leaves a receipt.** Each intervention writes a hash-chained Safety Receipt that anyone can
    recompute from the log with `verify-receipts`.
 
-**Why five layers and not a bumper rule?** A competent bumper-style safeguard (speed cap plus stop at a fixed
-distance, `redteam/naive.py`) handles 35 of the 45 in-scope scenarios. The 10 it misses
-are all sensor failures: frozen, stuck, dropped, stale, biased, or one sensor blind to the obstacle.
+**Why five layers and not a simple stop rule?** The fixed-distance stop (`redteam/naive.py`) handles 35
+of the 45 in-scope scenarios; the 10 it misses are all sensor failures. The conventional rung adds full
+health checks and still misses 7: failures that look normal to one sensor (stuck at "clear", stale but
+stamped fresh, biased) and weak-brake cases that need the early warning. That gap is what the shadow checker
+and early warning are for.
 
 ## Try it
 
@@ -131,7 +154,7 @@ quick run ends with `All checks passed (within the tested scope ...)`. The full 
 | Check (runs in CI on Ubuntu, Windows, macOS x Python 3.12, 3.13) | If it fails |
 |---|---|
 | Unit, property, receipt and attack tests | the build fails and names the test |
-| Every in-scope catalog scenario, held-out fuzz session, adversarial session and sweep point is free of avoidable harm | the build fails and prints the seeds to replay |
+| Every in-scope catalog scenario, development fuzz session, adversarial session and sweep point is free of avoidable harm (the sealed set is reported, not gated) | the build fails and prints the seeds to replay |
 | The 3 known limits still fail | the build fails: a limit moved, so the docs must change |
 | Every catalog scenario ends in harm without a safeguard | the build fails: the scenario tests nothing |
 | Removing single layers changes the outcome | the build fails: the harness would be vacuous |
@@ -143,9 +166,9 @@ quick run ends with `All checks passed (within the tested scope ...)`. The full 
 | `shadowlap2/` | the library: `SafetyPipeline` (one call per tick), health monitor, gate, shadow, handoff, actuator guard, receipts, replay, CLI |
 | `shadowlap2/adapters/` | `mowerlog` (robot mower JSON Lines, a format defined for this project) and `bbwlog` (brake-by-wire CSV from v1) |
 | `shadowlap2/oracle.py` | the separate judge (does not import the gate) |
-| `redteam/` | catalog, fuzzer, adversarial family, bumper-style baseline, mutants, attacks, plant mismatch: `python -m redteam` |
+| `redteam/` | catalog, fuzzer, adversarial family, fixed-distance and conventional baselines, mutants, attacks, plant mismatch: `python -m redteam` |
 | `docs/` | [RESULTS](docs/RESULTS.md), [MODEL-ASSUMPTIONS](docs/MODEL-ASSUMPTIONS.md), [ORACLE-DESIGN](docs/ORACLE-DESIGN.md), [SAFETY-CASE](docs/SAFETY-CASE.md), [DEVICE-PROFILE](docs/DEVICE-PROFILE.md), [THREAT-MODEL](docs/THREAT-MODEL.md), [HARDWARE-PATH](docs/HARDWARE-PATH.md), [WALKTHROUGH](docs/WALKTHROUGH.md) |
-| `tools/` | Arduino actuator guard and range logger, serial bridge, real-log capture, demo GIF |
+| `tools/` | Arduino actuator guard and range logger (written, untested), serial bridge, real-log capture and statistics, demo GIF |
 | `results/` | generated results, the Gemini transcripts (every prompt and response) |
 
 ```python
@@ -167,15 +190,13 @@ guard.accept(signer.sign(t, d.speed), t)      # shadowlap2.actuator: the only pa
   controller and a switch. Unlike a control-barrier-function filter it uses a closed-form stopping envelope plus
   sensor-health and shadow cross-checks and an explicit handoff. It is far simpler than RSS for cars.
   Robotic-mower product safety falls under IEC 60335-2-107; nothing here has been assessed against it.
-- **One measured residual.** 1 of 3,000 never-before-run sessions still ends in harm: a session that starts
-  above rated speed with an object already approaching 0.5 m ahead. On the first tick there is no
-  approach-speed estimate, and contact happens at 0.078 m/s. It is deliberately not fixed in this version, so
-  the held-out number stays honest. The fix is in RESULTS §14.
 - **Limits.** Simulation and synthetic logs only, so far. Same author for gate, tests and oracle.
-  Forward motion only: no turning, slopes or blade timing. Three pinned undetectable failures: both range
-  sensors stuck "clear", the single cliff sensor stuck "floor", and weak brakes before any hard stop. A person
+  Forward motion only: no turning, side impacts or slopes, and blade run-down after cut-off is not modelled.
+  Three pinned undetectable failures: both range sensors stuck "clear", the single cliff sensor stuck "floor",
+  and brakes weaker than assumed before a stop line (the weak-brake monitor needs braking to notice). A newly
+  visible object is assumed to approach at 1.5 m/s for 0.3 s, which briefly slows the mower. A person
   sometimes gets little notice (the device is already stopping). Latency is from pure Python on a cloud VM. The
-  Gemini runs are 5 fixed scenarios on one small model, and they ran before the final shadow-checker fix (no
+  Gemini runs are 5 fixed scenarios on one small model, and they ran before the round-3 changes (no
   approaching objects in those scenarios). Full list: [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md).
 
 MIT licence.

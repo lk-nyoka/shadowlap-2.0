@@ -18,7 +18,7 @@ CMDS = [
     ["replay", "examples/logs/mower_child_steps_in.mowerlog.jsonl"],
     ["replay", STUCK, "--profile", "robot_mower", "--receipts", "receipts.jsonl"],
     ["verify-receipts", "receipts.jsonl", STUCK, "--profile", "robot_mower"],
-    ["replay", STUCK, "--profile", "robot_mower", "--layers-off", "shadow,handoff"],
+    ["replay", STUCK, "--profile", "robot_mower", "--layers-off", "shadow"],
 ]
 KEEP = ("verdict", "recorded harm", "time margin", "VETO", "HOLD", "receipts", "first intervention", "layers")
 
