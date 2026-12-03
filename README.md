@@ -192,8 +192,8 @@ measurement of how unsafe models are.
   degraded speed cap: 979 of 1,000 flaky sessions were slowed at least once (distance lost ≤ 1.6%).
 - **The gate trusts its profile.** Wrong deceleration, latency or look-ahead numbers make the gate wrong.
   The planted-bug test shows the other layers mostly mask this, which also makes such bugs hard to spot.
-- **Latency** is pure Python on a shared cloud machine (the published run shared it with the Gemini
-  job in an earlier run), not a real-time target.
+- **Latency** is pure Python on a shared 2-core cloud machine, not a real-time target. It varied between
+  about 55 and 95 us (p50) across runs, depending on machine load.
 
 Full threat model, guarantees, non-guarantees and the per-component status table:
 [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md).
