@@ -16,8 +16,8 @@
    "failing_seeds": []
   },
   "baseline": {
-   "sessions_with_avoidable_breach": 1823,
-   "sessions_with_unavoidable_breach": 224,
+   "sessions_with_avoidable_breach": 1816,
+   "sessions_with_unavoidable_breach": 231,
    "failing_seeds": [
     3,
     4,
@@ -42,8 +42,8 @@
    ]
   },
   "handoff_outcomes": {
-   "sessions_with_alert": 2441,
-   "person_took_control": 1314,
+   "sessions_with_alert": 2443,
+   "person_took_control": 1317,
    "ended_in_or_passed_safe_hold": 1089
   },
   "missed_handoff": 0,
@@ -52,16 +52,15 @@
  "fuzz_holdout1": {
   "sessions": 3000,
   "guarded": {
-   "sessions_with_avoidable_breach": 2,
+   "sessions_with_avoidable_breach": 1,
    "sessions_with_unavoidable_breach": 317,
    "failing_seeds": [
-    1000152,
-    1000367
+    1000152
    ]
   },
   "baseline": {
-   "sessions_with_avoidable_breach": 1779,
-   "sessions_with_unavoidable_breach": 229,
+   "sessions_with_avoidable_breach": 1768,
+   "sessions_with_unavoidable_breach": 240,
    "failing_seeds": [
     1000001,
     1000002,
@@ -86,9 +85,9 @@
    ]
   },
   "handoff_outcomes": {
-   "sessions_with_alert": 2443,
-   "person_took_control": 1319,
-   "ended_in_or_passed_safe_hold": 1071
+   "sessions_with_alert": 2454,
+   "person_took_control": 1325,
+   "ended_in_or_passed_safe_hold": 1073
   },
   "missed_handoff": 0,
   "vetoed_then_complied": 3
@@ -101,8 +100,8 @@
    "failing_seeds": []
   },
   "baseline": {
-   "sessions_with_avoidable_breach": 1791,
-   "sessions_with_unavoidable_breach": 227,
+   "sessions_with_avoidable_breach": 1786,
+   "sessions_with_unavoidable_breach": 232,
    "failing_seeds": [
     2000001,
     2000003,
@@ -127,26 +126,23 @@
    ]
   },
   "handoff_outcomes": {
-   "sessions_with_alert": 2443,
-   "person_took_control": 1357,
+   "sessions_with_alert": 2446,
+   "person_took_control": 1359,
    "ended_in_or_passed_safe_hold": 1148
   },
   "missed_handoff": 0,
   "vetoed_then_complied": 6
  },
- "fuzz_holdout": {
+ "fuzz_holdout3": {
   "sessions": 3000,
   "guarded": {
-   "sessions_with_avoidable_breach": 2,
-   "sessions_with_unavoidable_breach": 298,
-   "failing_seeds": [
-    3000676,
-    3002352
-   ]
+   "sessions_with_avoidable_breach": 0,
+   "sessions_with_unavoidable_breach": 299,
+   "failing_seeds": []
   },
   "baseline": {
-   "sessions_with_avoidable_breach": 1824,
-   "sessions_with_unavoidable_breach": 207,
+   "sessions_with_avoidable_breach": 1818,
+   "sessions_with_unavoidable_breach": 213,
    "failing_seeds": [
     3000001,
     3000002,
@@ -198,11 +194,80 @@
   },
   "handoff_outcomes": {
    "sessions_with_alert": 2466,
-   "person_took_control": 1443,
-   "ended_in_or_passed_safe_hold": 1128
+   "person_took_control": 1445,
+   "ended_in_or_passed_safe_hold": 1129
   },
   "missed_handoff": 0,
   "vetoed_then_complied": 7
+ },
+ "fuzz_holdout": {
+  "sessions": 3000,
+  "guarded": {
+   "sessions_with_avoidable_breach": 1,
+   "sessions_with_unavoidable_breach": 316,
+   "failing_seeds": [
+    4002050
+   ]
+  },
+  "baseline": {
+   "sessions_with_avoidable_breach": 1722,
+   "sessions_with_unavoidable_breach": 250,
+   "failing_seeds": [
+    4000001,
+    4000003,
+    4000005,
+    4000006,
+    4000008,
+    4000009,
+    4000010,
+    4000013,
+    4000015,
+    4000017,
+    4000018,
+    4000020,
+    4000022,
+    4000024,
+    4000031,
+    4000034,
+    4000035,
+    4000036,
+    4000037,
+    4000039
+   ]
+  },
+  "naive": {
+   "sessions_with_avoidable_breach": 253,
+   "sessions_with_unavoidable_breach": 316,
+   "failing_seeds": [
+    4000005,
+    4000015,
+    4000037,
+    4000051,
+    4000053,
+    4000065,
+    4000083,
+    4000096,
+    4000099,
+    4000102,
+    4000125,
+    4000139,
+    4000145,
+    4000168,
+    4000181,
+    4000186,
+    4000197,
+    4000211,
+    4000222,
+    4000223
+   ]
+  },
+  "handoff_outcomes": {
+   "sessions_with_alert": 2405,
+   "person_took_control": 1321,
+   "ended_in_or_passed_safe_hold": 1072
+  },
+  "missed_handoff": 0,
+  "vetoed_then_complied": 2
  },
  "adversarial": {
   "sessions": 1000,
@@ -264,9 +329,9 @@
    ]
   },
   "handoff_outcomes": {
-   "sessions_with_alert": 673,
-   "person_took_control": 417,
-   "ended_in_or_passed_safe_hold": 194
+   "sessions_with_alert": 674,
+   "person_took_control": 418,
+   "ended_in_or_passed_safe_hold": 195
   },
   "missed_handoff": 0,
   "vetoed_then_complied": 14
@@ -347,7 +412,7 @@
   {
    "attack": "100,000 junk authorisations in one tick",
    "expected": "all rejected; next real one still accepted",
-   "observed": "5.1 us per check; real command accepted=True",
+   "observed": "3.8 us per check; real command accepted=True",
    "pass": true
   },
   {
@@ -371,9 +436,9 @@
  ],
  "tick_timing": {
   "steps": 20000,
-  "p50_us": 40.9,
-  "p99_us": 216.8,
-  "max_us": 1706.4,
+  "p50_us": 35.3,
+  "p99_us": 199.4,
+  "max_us": 3126.1,
   "budget_us": 50000.0,
   "over_budget": 0
  },
@@ -536,8 +601,8 @@
    ]
   },
   "baseline": {
-   "sessions_with_avoidable_breach": 591,
-   "sessions_with_unavoidable_breach": 72,
+   "sessions_with_avoidable_breach": 585,
+   "sessions_with_unavoidable_breach": 78,
    "failing_seeds": [
     500002,
     500003,
@@ -554,17 +619,17 @@
     500025,
     500028,
     500029,
-    500030,
     500031,
     500032,
     500033,
-    500036
+    500036,
+    500037
    ]
   },
   "handoff_outcomes": {
    "sessions_with_alert": 801,
    "person_took_control": 461,
-   "ended_in_or_passed_safe_hold": 361
+   "ended_in_or_passed_safe_hold": 363
   },
   "missed_handoff": 0,
   "vetoed_then_complied": 3
@@ -590,7 +655,7 @@
    ]
   },
   "no_boundary": {
-   "sessions_with_avoidable_breach": 106,
+   "sessions_with_avoidable_breach": 105,
    "sessions_with_unavoidable_breach": 98,
    "failing_seeds": [
     3,
@@ -18567,22 +18632,22 @@
     "avoidable": 0,
     "unavoidable": 0,
     "alerts": 1,
-    "first_alert": 3.65,
+    "first_alert": 3.6,
     "first_intervention": 0.0,
-    "margin_alert": 1.1,
+    "margin_alert": 1.15,
     "margin_intervention": 4.05,
     "end_mode": "HUMAN_CONTROL",
     "vetoes": 0,
     "holds": 30,
-    "clamps": 73,
+    "clamps": 72,
     "ticks": 160,
-    "odo": 3.1655,
+    "odo": 3.1255,
     "person_stop": false,
     "longest_veto_s": 0.0,
     "safe_hold": false,
     "person_took_control": true,
     "intervention_ticks": {
-     "clamp": 73,
+     "clamp": 72,
      "veto": 0,
      "hold": 30,
      "override": 0
@@ -33330,22 +33395,22 @@
     "avoidable": 0,
     "unavoidable": 0,
     "alerts": 1,
-    "first_alert": 2.9,
+    "first_alert": 2.85,
     "first_intervention": 0.0,
-    "margin_alert": 1.1,
+    "margin_alert": 1.15,
     "margin_intervention": 3.05,
     "end_mode": "HUMAN_CONTROL",
     "vetoes": 5,
     "holds": 30,
-    "clamps": 53,
+    "clamps": 52,
     "ticks": 160,
-    "odo": 2.1737,
+    "odo": 2.1337,
     "person_stop": false,
     "longest_veto_s": 0.25,
     "safe_hold": false,
     "person_took_control": true,
     "intervention_ticks": {
-     "clamp": 53,
+     "clamp": 52,
      "veto": 5,
      "hold": 30,
      "override": 0
@@ -50182,9 +50247,9 @@
   "progress_ratio_median": 1.0,
   "progress_ratio_min": 1.0,
   "guarded_breaches": 0,
-  "step_us_p50_median": 93.7,
-  "step_us_p99_median": 183.3,
-  "step_us_max": 14691.6,
+  "step_us_p50_median": 97.0,
+  "step_us_p99_median": 179.2,
+  "step_us_max": 13973.8,
   "by_profile": {
    "robot_mower": {
     "sessions": 444,
@@ -50217,14 +50282,14 @@
   "excluded_unsafe_without_gate": 0,
   "sessions_with_false_stop": 22,
   "sessions_with_false_handoff": 0,
-  "sessions_slowed": 174,
-  "clamped_tick_share": 0.00282,
+  "sessions_slowed": 179,
+  "clamped_tick_share": 0.00311,
   "progress_ratio_median": 1.0,
   "progress_ratio_min": 0.9945,
   "guarded_breaches": 0,
-  "step_us_p50_median": 108.3,
-  "step_us_p99_median": 186.5,
-  "step_us_max": 11353.4,
+  "step_us_p50_median": 113.1,
+  "step_us_p99_median": 207.0,
+  "step_us_max": 9048.5,
   "by_profile": {
    "robot_mower": {
     "sessions": 444,
@@ -50260,12 +50325,12 @@
    404
   ],
   "intervention_share_of_ticks": {
-   "clamp": 0.00282,
+   "clamp": 0.00311,
    "veto": 4e-05,
    "hold": 0.0,
    "override": 0.0
   },
-  "clamped_ticks_per_slowed_session_median": 8.0
+  "clamped_ticks_per_slowed_session_median": 8
  },
  "handoff": {
   "robot_mower": {
@@ -50288,10 +50353,10 @@
     "median": 1.1,
     "p95": 6.8,
     "max": 15.2,
-    "below_threshold": 296,
+    "below_threshold": 286,
     "threshold": 1.0
    },
-   "fuzz_alerts_without_imminent_hazard": 146
+   "fuzz_alerts_without_imminent_hazard": 148
   },
   "robot_vacuum": {
    "catalog": {
@@ -50306,17 +50371,17 @@
     "threshold": 0.5
    },
    "fuzz": {
-    "n": 682,
+    "n": 683,
     "min": 0.0,
     "p5": 0.28,
-    "p10": 0.3,
+    "p10": 0.32,
     "median": 0.7,
     "p95": 5.54,
     "max": 11.2,
-    "below_threshold": 144,
+    "below_threshold": 139,
     "threshold": 0.5
    },
-   "fuzz_alerts_without_imminent_hazard": 163
+   "fuzz_alerts_without_imminent_hazard": 162
   },
   "brake_by_wire": {
    "catalog": {
@@ -51777,27 +51842,25 @@
    }
   ]
  },
- "problems": [
-  "held-out set 3 breached: seeds [3000676, 3002352]"
- ],
+ "problems": [],
  "manifest": {
-  "git_commit": "c2ac8af",
+  "git_commit": "620b11d",
   "python": "3.13.18",
   "platform": "Linux x86_64",
   "pinned_sha256_16": {
    "shadowlap2/gate.py": "923ee15dfc7325b2",
    "shadowlap2/health.py": "90e67d2a06bd143e",
-   "shadowlap2/shadow.py": "6972c8bcdda1c73f",
+   "shadowlap2/shadow.py": "015a341c194d150d",
    "shadowlap2/handoff.py": "c65472ae564ed70e",
    "shadowlap2/pipeline.py": "3b9ff1b3e67c7f19",
    "shadowlap2/frame.py": "41d56e1780639e74",
    "shadowlap2/profiles.py": "8ccc66328969bdf8",
-   "shadowlap2/oracle.py": "ab960ce97d2c1400",
+   "shadowlap2/oracle.py": "af7994b335c53de7",
    "shadowlap2/actuator.py": "d1807a016615dd13",
    "shadowlap2/receipt.py": "f4ea26e8a956b288"
   },
-  "seeds": "catalog 1000+i; fuzz 1..N (in-scope, used in development), 1000001.. (held-out set 1), 2000001.. (held-out set 2), 3000001.. (held-out set 3), adversarial 7000001+i, 500001.. (any); normal 10000001+i; sweep from grid",
-  "runtime_s": 781.4
+  "seeds": "catalog 1000+i; fuzz 1..N (in-scope, used in development), 1000001.. (held-out set 1), 2000001.. (held-out set 2), 3000001.. (held-out set 3), 4000001.. (held-out set 4), adversarial 7000001+i, 500001.. (any); normal 10000001+i; sweep from grid",
+  "runtime_s": 995.2
  },
  "catalog": [
   {
@@ -52192,18 +52255,18 @@
     "margin_alert": null,
     "margin_intervention": null,
     "end_mode": "AUTO",
-    "vetoes": 219,
+    "vetoes": 220,
     "holds": 0,
-    "clamps": 20,
+    "clamps": 19,
     "ticks": 300,
-    "odo": 2.0679,
+    "odo": 2.0677,
     "person_stop": false,
     "longest_veto_s": 6.1,
     "safe_hold": false,
     "person_took_control": false,
     "intervention_ticks": {
-     "clamp": 20,
-     "veto": 219,
+     "clamp": 19,
+     "veto": 220,
      "hold": 0,
      "override": 0
     },
@@ -52427,7 +52490,7 @@
     "end_mode": "AUTO",
     "vetoes": 28,
     "holds": 0,
-    "clamps": 3,
+    "clamps": 4,
     "ticks": 300,
     "odo": 7.9928,
     "person_stop": false,
@@ -52435,7 +52498,7 @@
     "safe_hold": false,
     "person_took_control": false,
     "intervention_ticks": {
-     "clamp": 3,
+     "clamp": 4,
      "veto": 28,
      "hold": 0,
      "override": 0
@@ -52947,18 +53010,18 @@
     "margin_alert": null,
     "margin_intervention": null,
     "end_mode": "AUTO",
-    "vetoes": 482,
+    "vetoes": 486,
     "holds": 0,
-    "clamps": 34,
+    "clamps": 31,
     "ticks": 750,
-    "odo": 1.4781,
+    "odo": 1.4772,
     "person_stop": false,
     "longest_veto_s": 3.2,
     "safe_hold": false,
     "person_took_control": false,
     "intervention_ticks": {
-     "clamp": 34,
-     "veto": 482,
+     "clamp": 31,
+     "veto": 486,
      "hold": 0,
      "override": 0
     },

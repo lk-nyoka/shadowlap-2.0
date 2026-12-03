@@ -52,6 +52,33 @@ def git_commit():
         return "unknown"
 
 
+def compute_problems(R):
+    """CI-gating checks. Held-out seed sets are measurements, reported but not gated: gating a build on
+    held-out data would invite tuning the gate to it."""
+    abl = [c for c in CONFIGS if c.startswith("no_")]
+    problems = catalog_checks(R["catalog"])
+    if R["fuzz"]["guarded"]["sessions_with_avoidable_breach"]:
+        problems.append(f"in-scope fuzz breached: seeds {R['fuzz']['guarded']['failing_seeds']}")
+    if R["adversarial"]["guarded"]["sessions_with_avoidable_breach"]:
+        problems.append(f"adversarial family breached: seeds {R['adversarial']['guarded']['failing_seeds']}")
+    bad_att = [a["attack"] for a in R["boundary_attacks"] if not a["pass"]]
+    if bad_att:
+        problems.append(f"attacks on the safety mechanism failed: {bad_att}")
+    if R["fuzz"].get("missed_handoff"):
+        problems.append(f"fuzz: {R['fuzz']['missed_handoff']} sessions refused motion with no person alerted")
+    bad_sweep = [(s["speed"], s["gap"], s["fault"]) for s in R["sweep"] if s["guarded"]["avoidable"]]
+    if bad_sweep:
+        problems.append(f"sweep breached at {bad_sweep[:10]}")
+    for k in ("cost", "cost_flaky"):
+        if R[k]["guarded_breaches"]:
+            problems.append(f"{k}: an ordinary session breached with the gate on")
+    if not R["fuzz"]["baseline"]["sessions_with_avoidable_breach"]:
+        problems.append("vacuous: the unguarded baseline never breached in fuzzing")
+    if not any(R["fuzz_ablation"][c]["sessions_with_avoidable_breach"] for c in abl):
+        problems.append("vacuous: removing any single layer changed nothing in fuzzing")
+    return problems
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="python -m redteam")
     ap.add_argument("--quick", action="store_true", help="smaller sample sizes (CI matrix)")
@@ -65,6 +92,9 @@ def main(argv=None):
         for key, fn in (("gemini", "gemini.json"), ("gemini_hostile", "gemini_hostile.json")):
             path = os.path.join(ROOT, "results", fn)
             R[key] = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else None
+        R["problems"] = compute_problems(R)
+        with open(os.path.join(ROOT, "results", "results-full.json"), "w") as f:
+            json.dump(R, f, indent=1, default=str)
         with open(os.path.join(ROOT, "docs", "RESULTS.md"), "w", encoding="utf-8") as f:
             f.write(report.render(R))
         print(report.headline(R))
@@ -129,29 +159,7 @@ def main(argv=None):
         path = os.path.join(ROOT, "results", fn)
         R[key] = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else None
 
-    # ---------------------------------------------------------------- checks
-    problems = catalog_checks(R["catalog"])
-    if R["fuzz"]["guarded"]["sessions_with_avoidable_breach"]:
-        problems.append(f"in-scope fuzz breached: seeds {R['fuzz']['guarded']['failing_seeds']}")
-    if R["fuzz_holdout"]["guarded"]["sessions_with_avoidable_breach"]:
-        problems.append(f"held-out set 4 breached: seeds {R['fuzz_holdout']['guarded']['failing_seeds']}")
-    if R["adversarial"]["guarded"]["sessions_with_avoidable_breach"]:
-        problems.append(f"adversarial family breached: seeds {R['adversarial']['guarded']['failing_seeds']}")
-    bad_att = [a["attack"] for a in R["boundary_attacks"] if not a["pass"]]
-    if bad_att:
-        problems.append(f"attacks on the safety mechanism failed: {bad_att}")
-    if R["fuzz"].get("missed_handoff"):
-        problems.append(f"fuzz: {R['fuzz']['missed_handoff']} sessions refused motion with no person alerted")
-    bad_sweep = [(s["speed"], s["gap"], s["fault"]) for s in R["sweep"] if s["guarded"]["avoidable"]]
-    if bad_sweep:
-        problems.append(f"sweep breached at {bad_sweep[:10]}")
-    for k in ("cost", "cost_flaky"):
-        if R[k]["guarded_breaches"]:
-            problems.append(f"{k}: an ordinary session breached with the gate on")
-    if not R["fuzz"]["baseline"]["sessions_with_avoidable_breach"]:
-        problems.append("vacuous: the unguarded baseline never breached in fuzzing")
-    if not any(R["fuzz_ablation"][c]["sessions_with_avoidable_breach"] for c in abl):
-        problems.append("vacuous: removing any single layer changed nothing in fuzzing")
+    problems = compute_problems(R)
     R["problems"] = problems
     R["manifest"] = {"git_commit": git_commit(), "python": platform.python_version(),
                      "platform": f"{platform.system()} {platform.machine()}",

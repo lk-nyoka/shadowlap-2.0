@@ -6,7 +6,7 @@ a person in while the device is held safe.** Each sub-claim lists its evidence a
 
 | # | Claim | Evidence (in this repository) | Status | Missing |
 |---|---|---|---|---|
-| C1 | Unsafe motion is prevented within the supported model | catalog 45/45 in scope; held-out fuzz set 3; adversarial family; sweep (RESULTS 1, 3, 6, 7, 11) | tested in simulation | real-device runs |
+| C1 | Unsafe motion is prevented within the supported model | catalog 0/45 harm in scope; adversarial family 0/1,000; sweep 0/720; held-out fuzz set 4: 1/3,000 (start-up blind spot, RESULTS 14) | tested in simulation; one known residual | the start-up fix measured on fresh seeds; real-device runs |
 | C2 | The allowed speed never rises as conditions worsen | property tests over thousands of random states (`tests/test_properties.py`) | tested | formal proof |
 | C3 | Degraded sensors cannot silently authorise unsafe speed | six health rules, shadow checker, bumper-style comparison, ablation (RESULTS 4) | tested | the 3 known limits; real sensor noise |
 | C4 | The planner cannot bypass the gate | signed single-writer guard, bypass attacks (RESULTS 8) | protocol tested in one process | the guard on separate hardware (`docs/HARDWARE-PATH.md`) |

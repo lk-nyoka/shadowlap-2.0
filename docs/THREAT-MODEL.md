@@ -67,9 +67,10 @@ Each is checked on every CI run.
    cap. A STOP press always yields speed 0. (Property test over 9,000 random frames in `tests/test_core.py`.) In the model, only the
    pipeline's signed authorisations reach the motor (`shadowlap2/actuator.py`).
 2. **The shadow checker cannot actuate.** Switching it on can only lower the speed (`test_shadow_cannot_raise_speed`).
-3. **No avoidable breach in the in-scope catalog, held-out fuzzing, the adversarial family or the sweep**
-   with all layers on, judged from simulator ground truth, not from the gate. With 0 of n, the 95% upper
-   bound on the failure rate is 3/n for that scenario distribution only.
+3. **No avoidable breach in the in-scope catalog, the development fuzz set, the adversarial family or the
+   sweep** with all layers on, judged from simulator ground truth, not from the gate. On never-before-run
+   held-out seeds (set 4): **1 avoidable breach in 3,000 sessions** (95% upper bound 0.16%, for that scenario
+   distribution only). Root cause and planned fix in RESULTS section 14; deliberately not fixed in this version.
 4. **Fail closed on lost data, for everyone.** If any critical channel (both range sensors, cliff, speed,
    boundary) is failed or unavailable, the limit is 0 and a handoff is requested. This also applies when
    a person is driving through the app: no blind motion. The person has to move the device by hand.
@@ -109,6 +110,8 @@ Each is checked on every CI run.
 12. **The actuator guard is a protocol demonstration.** In one Python process a planner could in principle read
     the key; real isolation needs separate hardware.
 13. **Mutation-test survivors:** ignoring sensor age or approach speed is not caught by the catalog (RESULTS 5).
+14. **Start-up blind spot:** on the first tick there is no approach-speed estimate, so a session that starts
+    fast with an object already closing in can touch it (held-out seed 4002050, 0.078 m/s).
 
 ## 5. In-scope fault model (what the fuzzer draws)
 

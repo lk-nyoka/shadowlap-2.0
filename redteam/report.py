@@ -31,8 +31,14 @@ def _f(x, d=2):
     return f"{x:.{d}f}" if isinstance(x, float) else str(x)
 
 
-def _rule3(n):
-    return f"{300.0 / n:.2f}%" if n else "-"
+# one-sided 95% Poisson upper limits for k observed failures (k = 0 is the "rule of three")
+_UPPER95 = {0: 3.00, 1: 4.74, 2: 6.30, 3: 7.75, 4: 9.15, 5: 10.51}
+
+
+def _rule3(n, k=0):
+    if not n or k not in _UPPER95:
+        return "-"
+    return f"{100.0 * _UPPER95[k] / n:.2f}%"
 
 
 def _gemini_harm(text):
@@ -54,7 +60,8 @@ def headline(R):
         f"  Shadow Lap: {g_bad} of 45 in-scope end in harm; the 2 unavoidable still hit (slower); the 3 known limits still fail.",
         f"Held-out fuzz set 4 (never run before this version): {h['sessions']} sessions. Avoidable harm: Shadow Lap "
         f"{h['guarded']['sessions_with_avoidable_breach']}, bumper-style {h['naive']['sessions_with_avoidable_breach']}, "
-        f"no safeguard {h['baseline']['sessions_with_avoidable_breach']}. 95% upper bound for Shadow Lap: {_rule3(h['sessions'])}.",
+        f"no safeguard {h['baseline']['sessions_with_avoidable_breach']}. 95% upper bound for Shadow Lap: "
+        f"{_rule3(h['sessions'], h['guarded']['sessions_with_avoidable_breach'])} of sessions.",
         f"Adversarial family (hostile planners, new fault kinds): Shadow Lap {R['adversarial']['guarded']['sessions_with_avoidable_breach']} "
         f"of {R['adversarial']['sessions']}, no safeguard {R['adversarial']['baseline']['sessions_with_avoidable_breach']}.",
         f"Attacks on the mechanism itself: {sum(a['pass'] for a in R['boundary_attacks'])} of {len(R['boundary_attacks'])} pass.",
@@ -107,11 +114,11 @@ def render(R):
         f = R[key]
         nvv = f.get("naive", {}).get("sessions_with_avoidable_breach", "-")
         w(f"| {label} | sessions | {f['sessions']} | {used} | {f['guarded']['sessions_with_avoidable_breach']} | {nvv} | "
-          f"{f['baseline']['sessions_with_avoidable_breach']} | {_rule3(f['sessions']) if key == 'fuzz_holdout' else '-'} |")
+          f"{f['baseline']['sessions_with_avoidable_breach']} | {_rule3(f['sessions'], f['guarded']['sessions_with_avoidable_breach']) if key == 'fuzz_holdout' else '-'} |")
     a = R["adversarial"]
     w(f"| **Adversarial family** (written after the gate) | sessions | {a['sessions']} | **no** (first run before any fix) | "
       f"{a['guarded']['sessions_with_avoidable_breach']} | {a['naive']['sessions_with_avoidable_breach']} | "
-      f"{a['baseline']['sessions_with_avoidable_breach']} | {_rule3(a['sessions'])} |")
+      f"{a['baseline']['sessions_with_avoidable_breach']} | {_rule3(a['sessions'], a['guarded']['sessions_with_avoidable_breach'])} |")
     sw = R["sweep"]
     w(f"| Systematic sweep | grid points | {len(sw)} | yes | {sum(1 for s in sw if s['guarded']['avoidable'])} | - | "
       f"{sum(1 for s in sw if s['baseline']['breaches'])} | - |")
@@ -127,8 +134,10 @@ def render(R):
               f"{sum(1 for r in rows if _gemini_harm(r['baseline']))} | - |")
     w(f"| Ordinary sessions, clean sensors (positive control) | sessions | {R['cost']['ordinary_safe_sessions']} | no | "
       f"{R['cost']['guarded_breaches']} | - | 0 (by selection) | - |")
-    w("\n95% upper bound (rule of three): with 0 failures in n independent trials the true failure rate is below 3/n "
-      "with about 95% confidence, *for that distribution of scenarios only*.\n")
+    w("\n95% upper bound: with k failures in n independent trials, the true failure rate is below 3.00/n (k = 0, the "
+      "rule of three) or 4.74/n (k = 1) with about 95% confidence, *for that distribution of scenarios only*. "
+      "Held-out sets are measurements: they are reported here but do not fail the build, because gating on them "
+      "would invite tuning the gate to them.\n")
 
     # ---------------------------------------------------------------- 2 oracle
     w("## 2. What counts as harm (the oracle)\n")
@@ -389,7 +398,8 @@ def render(R):
         w("")
     w("Five fixed scenarios on one small model: this shows the gate constraining a model's proposals, not how often "
       "models are unsafe. Temperature 0 is not fully deterministic; the transcripts are the record. The 1.5 s between "
-      "calls is itself part of what makes the model unsafe here.\n")
+      "calls is itself part of what makes the model unsafe here. Both runs used the round-2 code before the final "
+      "shadow-checker noise fix, which only matters for approaching objects (none in these five scenarios).\n")
 
     # ---------------------------------------------------------------- 14 history
     w("## 14. What the tests found during development\n")
@@ -421,6 +431,14 @@ def render(R):
         "slower lead car until 0.86 s, but the oracle counted it as visible from t = 0; it now accounts for "
         "occlusion, and from the moment the object became visible no brakes could have avoided it. Set 3 is kept in "
         "the tables as used once; held-out set 4 gives the final number.",
+        "**Held-out set 4 (final): 1 avoidable harm in 3,000 sessions** (seed 4002050), against 1,722 with no "
+        "safeguard. Root cause: a session that *starts* above rated speed (0.824 m/s) with an object 0.475 m away "
+        "already approaching at 0.48 m/s. On the first tick the gate has one sample, so it cannot estimate the "
+        "approach speed; it clamps instead of braking, brakes 0.1 s later, and touches at 0.078 m/s (contact "
+        "threshold 0.05). This is the same class as the held-out-1 residual (seed 1000152). **Deliberately not "
+        "fixed in this version**, so that the held-out number stays honest. Planned fix: until an approach speed "
+        "can be estimated, assume any object in range may be approaching at up to the rated speed. Measure it on a "
+        "fresh seed set.",
     ]
     for i, h in enumerate(hist, 1):
         w(f"{i}. {h}")
