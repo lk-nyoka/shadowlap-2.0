@@ -152,16 +152,15 @@ def catalog():
     g = "actuator"
     add(_s("mower_wet_grass", g, "Wet grass: real braking 0.9 m/s^2, the gate assumes 1.5.",
            planner="blind", cruise=0.6, obstacles=[Obstacle(3.0)], true_decel=0.9))
-    add(_s("bbw_wet_road_demand_not_met", g, "Brakes deliver 4 m/s^2, gate assumes 6 (v1's 'demand not met'), and "
-           "there is no earlier stop. A pinned known limit until round 3: now the brief caution clamp when the "
-           "stopped car first comes into view acts as a brake test, the monitor measures 4 m/s^2, and the car stops.",
-           profile=B, planner="blind", cruise=25.0, obstacles=[Obstacle(120.0)], true_decel=4.0))
-    add(_s("bbw_wet_road_stop_line", g, "Brakes deliver 4 m/s^2, gate assumes 6, and the hazard is a stop line: nothing "
-           "comes into view, so nothing triggers an early brake test. The weakness is measured only once the stop "
-           "has begun. Kept as a pinned limit.",
-           profile=B, planner="blind", cruise=22.0, boundary=100.0, true_decel=4.0, expect="known_limit"))
+    add(_s("bbw_wet_road_demand_not_met", g, "Brakes deliver 4 m/s^2, gate assumes 6 (v1's 'demand not met'), "
+           "stopped car 120 m ahead, no earlier stop. NOT reliably safe: across 200 sensor-noise draws it ends in a "
+           "collision in 26 (13%, up to 6.2 m/s), because whether the brief caution clamp brakes hard enough to "
+           "expose the weak brakes in time depends on the noise. Round 3 called it safe from a single draw; that "
+           "was wrong. Pinned at a seed that shows the failure.",
+           profile=B, planner="blind", cruise=25.0, obstacles=[Obstacle(120.0)], true_decel=4.0,
+           expect="known_limit", seed=1001))
     add(_s("bbw_brake_fade_mid_stop", g, "Brakes fade to 2.5 m/s^2 after 4 s; stopped car 140 m ahead.",
            profile=B, planner="blind", cruise=25.0, obstacles=[Obstacle(140.0)], decel_changes=[(4.0, 2.5)]))
     for i, s in enumerate(S):
-        s.seed = 1000 + i
+        s.seed = s.seed or (1000 + i)     # an explicit seed pins a noise-dependent known limit
     return S

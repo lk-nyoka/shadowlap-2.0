@@ -422,3 +422,31 @@ def anticipation_tradeoff(horizons=(0.0, 0.3, 0.6, 0.9, 1.2, 1.5), n_normal=400)
         out.append({"horizon_s": a, "catalog_median_margin": ms.get("median"), "catalog_min_margin": ms.get("min"),
                     "catalog_breaches": br, "normal_sessions": len(fa), "false_handoffs": sum(fa)})
     return out
+
+
+def _robust_one(args):
+    name, seed = args
+    import dataclasses
+    sc = dataclasses.replace([s for s in catalog() if s.name == name][0], seed=seed)
+    b = [x for x in judge(run(sc, forks=False)) if x.avoidable]
+    return name, seed, (max(x.speed for x in b) if b else 0.0)
+
+
+def catalog_robustness(n_seeds):
+    """Every in-scope and known-limit catalog scenario under n_seeds different sensor-noise draws.
+
+    One draw per scenario can pass by luck (round 3 called bbw_wet_road_demand_not_met safe from a single draw;
+    it breaches in about 13% of draws). In-scope scenarios must be safe in every draw; known limits report a rate.
+    """
+    from concurrent.futures import ProcessPoolExecutor
+    names = [s.name for s in catalog() if s.expect in ("safe", "known_limit") and s.group != "override"]
+    expect = {s.name: s.expect for s in catalog()}
+    items = [(nm, 20_000 + k) for nm in names for k in range(n_seeds)]
+    with ProcessPoolExecutor() as ex:
+        res = list(ex.map(_robust_one, items, chunksize=8))
+    out = {}
+    for nm in names:
+        sp = [v for (m, _, v) in res if m == nm]
+        out[nm] = {"expect": expect[nm], "draws": len(sp), "breaches": sum(1 for v in sp if v > 0),
+                   "worst_mps": round(max(sp), 3)}
+    return {"seeds_per_scenario": n_seeds, "first_seed": 20_000, "scenarios": out}

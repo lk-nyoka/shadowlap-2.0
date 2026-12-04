@@ -79,7 +79,7 @@ Each is checked on every CI run.
    a person is driving through the app: no blind motion. The person has to move the device by hand.
 5. **Safety does not depend on the person.** The device stops before the alert, and stays stopped if
    nobody acknowledges within the budget.
-6. **Known limits stay pinned.** The three `known_limit` scenarios must keep breaching; if a change makes
+6. **Known limits stay pinned.** The four `known_limit` scenarios must keep breaching (each at a pinned seed); if a change makes
    one pass, CI fails until the docs are updated.
 7. **The safety step never raises.** Any internal error returns speed 0 and requests a handoff; malformed
    planner commands (NaN, inf, negative, absurd) are never executed.
@@ -103,9 +103,10 @@ Each is checked on every CI run.
 6. **A single cliff sensor that fails "floor present" is not detected** (`vacuum_cliff_sensor_stuck_floor`).
    Real vacuums use several cliff sensors; this profile has one.
 7. **Brakes weaker than assumed, with no earlier braking to measure them, are not caught in time**
-   (`bbw_wet_road_stop_line`: the car crosses a stop line at about 3.4 m/s). When a stopped car comes into view
-   the start-up caution clamp acts as an early brake test, so that case (`bbw_wet_road_demand_not_met`) is now
-   safe; a fixed stop line gives no such early braking.
+   (`bbw_wet_road_stop_line`: the car crosses a stop line at about 3.4 m/s). With a stopped car ahead
+   (`bbw_wet_road_demand_not_met`) the brief caution clamp when it comes into view sometimes measures the weak
+   brakes in time and sometimes not: across 200 sensor-noise draws the car hits in 26 (13%, up to 6.2 m/s).
+   Round 3 called that case safe from one draw; round 4's noise-robustness check corrected it.
 8. **The gate trusts its own profile.** If the profile's deceleration, latency or look-ahead are wrong, the
    gate is wrong. The mutation test (`docs/RESULTS.md` §4) shows this.
 9. **Short warning is sometimes all physics allows.** A drop edge seen 0.13 m ahead gives a fraction of a

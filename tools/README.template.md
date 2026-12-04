@@ -160,7 +160,7 @@ quick run ends with `All checks passed (within the tested scope ...)`. The full 
 |---|---|
 | Unit, property, receipt and attack tests | the build fails and names the test |
 | Every in-scope catalog scenario, development fuzz session, adversarial session and sweep point is free of avoidable harm (the sealed set is reported, not gated) | the build fails and prints the seeds to replay |
-| The 3 known limits still fail | the build fails: a limit moved, so the docs must change |
+| The 4 known limits still fail, and every in-scope scenario is safe under ⟪ROB_N⟫ sensor-noise draws | the build fails: a limit moved, so the docs must change |
 | Every catalog scenario ends in harm without a safeguard | the build fails: the scenario tests nothing |
 | Removing single layers changes the outcome | the build fails: the harness would be vacuous |
 
@@ -197,8 +197,9 @@ guard.accept(signer.sign(t, d.speed), t)      # shadowlap2.actuator: the only pa
   Robotic-mower product safety falls under IEC 60335-2-107; nothing here has been assessed against it.
 - **Limits.** Simulation and synthetic logs only, so far. Same author for gate, tests and oracle.
   Forward motion only: no turning, side impacts or slopes, and blade run-down after cut-off is not modelled.
-  Three pinned undetectable failures: both range sensors stuck "clear", the single cliff sensor stuck "floor",
-  and brakes weaker than assumed before a stop line (the weak-brake monitor needs braking to notice). A newly
+  Four pinned known limits: both range sensors stuck "clear", the single cliff sensor stuck "floor", and brakes
+  weaker than assumed before a stop line (always) or a stopped car (13% of noise draws); the weak-brake monitor
+  needs braking to notice. A newly
   visible object is assumed to approach at 1.5 m/s for 0.3 s, which briefly slows the mower. A person
   sometimes gets little notice (the device is already stopping). Latency is from pure Python on a cloud VM. The
   Gemini runs are 5 fixed scenarios on one small model, and they ran before the round-3 changes (no

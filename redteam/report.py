@@ -4,6 +4,12 @@ from shadowlap2.profiles import get_profile
 LAYERS = ["health", "boundary", "shadow", "handoff", "override"]
 PNAME = {"robot_mower": "mower", "robot_vacuum": "vacuum", "brake_by_wire": "brake-by-wire car"}
 KNOWN_LIMIT_WHY = {
+    "bbw_wet_road_demand_not_met": "Brakes deliver 4 m/s^2 while the gate assumes 6, with a stopped car ahead. The "
+    "weak-brake monitor needs braking to measure the brakes, and whether the brief caution clamp when the car comes "
+    "into view brakes hard enough, early enough, depends on sensor noise: across 200 draws the car hits in 26 (13%, "
+    "up to 6.2 m/s). Round 3 reclassified this as safe from one draw; round 4's noise-robustness check showed that "
+    "was wrong, and it is a known limit again. A real fix is a deliberate brake test (a short, gentle deceleration "
+    "at speed to measure the brakes) or friction estimation from wheel slip.",
     "vacuum_cliff_sensor_stuck_floor": "The profile has one cliff sensor. Stuck at a noisy 'floor' value it looks "
     "exactly like a healthy sensor, and no other sensor sees the drop. Fixable only with hardware: a second cliff "
     "sensor (most real vacuums have several) or a downward camera.",
@@ -266,7 +272,19 @@ def render(R):
         w(f"| {label} | {_b(rr[key])} |")
     w("\nIf both range sensors stuck together, this would become the common-mode known limit "
       "(`mower_both_ranges_stuck_clear`), which still fails.\n")
-    w("\n**The three known limits, and why each is one:**\n")
+    w(f"\n**The {len(KNOWN_LIMIT_WHY)} known limits, and why each is one:**\n")
+    rob = R.get("catalog_robust")
+    if rob:
+        sc = rob["scenarios"]
+        ins = [v for v in sc.values() if v["expect"] == "safe"]
+        bad = {k: v for k, v in sc.items() if v["expect"] == "safe" and v["breaches"]}
+        w(f"**Robustness to sensor noise.** Each scenario above is one noise draw, and one draw can pass by luck. "
+          f"So every in-scope scenario is also run under {rob['seeds_per_scenario']} other noise draws "
+          f"({len(ins) * rob['seeds_per_scenario']:,} runs): "
+          + ("**none ends in avoidable harm**." if not bad else "harm in " + ", ".join(f"`{k}` {v['breaches']}/{v['draws']}" for k, v in bad.items()) + ".")
+          + " Known limits, same draws: "
+          + "; ".join(f"`{k}` {v['breaches']}/{v['draws']} (worst {v['worst_mps']:.2f} m/s)" for k, v in sc.items() if v["expect"] == "known_limit")
+          + ". This check exists because round 3 called `bbw_wet_road_demand_not_met` safe from a single draw.\n")
     for k, why in KNOWN_LIMIT_WHY.items():
         r = next(x for x in cat if x["name"] == k)
         w(f"- `{k}`: {why} No safeguard: {_b(r['baseline'])}. Shadow Lap: {_b(r['guarded'])}.")

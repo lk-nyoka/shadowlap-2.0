@@ -34,7 +34,7 @@ def main():
     if k == 0:
         residual = (f"Sealed set {set_no} found **0 avoidable harm in {h['sessions']:,}** sessions (95% upper bound "
                     f"{ub(0, h['sessions'])}). That is a measurement on one simulated scenario distribution, not a proof: "
-                    f"the three known limits below still fail by design, and each of the two previous sealed sets "
+                    f"the four known limits below still fail by design, and each of the two previous sealed sets "
                     f"found one failure the development tests had missed.")
     else:
         residual = (f"Sealed set {set_no} found **{k} avoidable harm in {h['sessions']:,}** sessions (95% upper bound "
@@ -61,7 +61,7 @@ def main():
         real_noise = "**not yet measured**"
     vals = {
         "RUNTIME_MIN": round(R["manifest"]["runtime_s"] / 60),
-        "NAIVE_CAT": naive_bad, "NAIVE_OK": len(safe) - naive_bad, "CAT_N": len(safe),
+        "NAIVE_CAT": naive_bad, "NAIVE_OK": len(safe) - naive_bad, "CAT_N": len(safe), "ROB_N": R["catalog_robust"]["seeds_per_scenario"], "ROB_RUNS": f"{sum(v['draws'] for v in R['catalog_robust']['scenarios'].values() if v['expect'] == 'safe'):,}", "ROB_BAD": sum(v["breaches"] for v in R["catalog_robust"]["scenarios"].values() if v["expect"] == "safe"),
         "CONV_CAT": sum(1 for r in safe if r["conventional"]["avoidable"]),
         "H5_N": f"{h['sessions']:,}", "H5_G": h["guarded"]["sessions_with_avoidable_breach"],
         "H5_UB": ub(h["guarded"]["sessions_with_avoidable_breach"], h["sessions"]),

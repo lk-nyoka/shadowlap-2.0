@@ -22,7 +22,7 @@ import time
 
 from . import report
 from . import boundary_attacks
-from .run import (CONFIGS, anticipation_tradeoff, catalog_checks, cost_summary, fuzz_summary,
+from .run import (CONFIGS, catalog_robustness, anticipation_tradeoff, catalog_checks, cost_summary, fuzz_summary,
                   handoff_timing, plant_mismatch, run_adversarial, run_catalog, run_cost, run_fuzz, run_mutants,
                   run_sweep)
 
@@ -57,6 +57,10 @@ def compute_problems(R):
     held-out data would invite tuning the gate to it."""
     abl = [c for c in CONFIGS if c.startswith("no_")]
     problems = catalog_checks(R["catalog"])
+    fragile = [f"{k} ({v['breaches']}/{v['draws']})" for k, v in R.get("catalog_robust", {}).get("scenarios", {}).items()
+               if v["expect"] == "safe" and v["breaches"]]
+    if fragile:
+        problems.append(f"in-scope catalog scenarios breach under other sensor-noise draws: {fragile}")
     if R["fuzz"]["guarded"]["sessions_with_avoidable_breach"]:
         problems.append(f"in-scope fuzz breached: seeds {R['fuzz']['guarded']['failing_seeds']}")
     if R["adversarial"]["guarded"]["sessions_with_avoidable_breach"]:
@@ -127,6 +131,9 @@ def main(argv=None):
 
     step("catalog: guarded, baseline and one run per switched-off layer")
     R["catalog"] = run_catalog()
+    nrob = 5 if a.quick else 50
+    step(f"catalog robustness: every in-scope and known-limit scenario under {nrob} sensor-noise draws")
+    R["catalog_robust"] = catalog_robustness(nrob)
     step(f"fuzz: {n['fuzz']} in-scope sessions, guarded and baseline")
     fz = run_fuzz(n["fuzz"], "in", ("guarded", "baseline"))
     R["fuzz"] = fuzz_summary(fz, ("guarded", "baseline"))

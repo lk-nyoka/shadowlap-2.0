@@ -108,9 +108,11 @@ reported as measured, then fixed in round 4 with a fast least-squares approach e
 0.078 m/s, an object already approaching at start-up), fixed in round 3; set 4 re-run gives ⟪H4V_G⟫. Both seeds are
 regression tests. Only the newest sealed set counts as unseen.
 
-**Three known
+**Four known
 limits still fail and are pinned in CI**: both range sensors stuck "clear" at once, the single cliff sensor stuck
-"floor", and brakes weaker than assumed before a stop line (the weak-brake monitor needs braking to notice).
+"floor", and brakes weaker than assumed, before a stop line (always) or a stopped car (13% of noise draws); the
+weak-brake monitor needs braking to notice. That last one was wrongly called safe in round 3 from a single noise
+draw; every in-scope scenario is now also run under ⟪ROB_N⟫ noise draws, ⟪ROB_RUNS⟫ runs, with ⟪ROB_BAD⟫ harm.
 Two scripted scenarios are physically unavoidable (an object appears closer than any stopping distance); the
 mower still hits, more slowly.
 
