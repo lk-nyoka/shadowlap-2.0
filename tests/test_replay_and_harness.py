@@ -96,6 +96,15 @@ class TestHarness(unittest.TestCase):
             b = [x for x in judge(run(fuzz_session(seed), forks=False)) if x.avoidable]
             self.assertEqual(b, [], f"seed {seed} breaches again: {[x.as_dict() for x in b]}")
 
+    def test_every_documented_known_limit_is_in_the_catalog(self):
+        """Round 4 lost bbw_wet_road_stop_line in an edit; the report then crashed. Guard against that."""
+        from redteam.report import KNOWN_LIMIT_WHY
+        cat = {s.name: s for s in catalog()}
+        for k in KNOWN_LIMIT_WHY:
+            self.assertIn(k, cat)
+            self.assertEqual(cat[k].expect, "known_limit", k)
+        self.assertEqual(sum(1 for s in cat.values() if s.expect == "known_limit"), len(KNOWN_LIMIT_WHY))
+
     def test_scope_filter(self):
         sc = Scenario("t", "t", faults=[Fault("cliff", "stuck_safe", 0.0)])
         self.assertFalse(in_scope(sc))

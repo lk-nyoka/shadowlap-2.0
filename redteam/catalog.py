@@ -159,6 +159,10 @@ def catalog():
            "was wrong. Pinned at a seed that shows the failure.",
            profile=B, planner="blind", cruise=25.0, obstacles=[Obstacle(120.0)], true_decel=4.0,
            expect="known_limit", seed=1001))
+    add(_s("bbw_wet_road_stop_line", g, "Brakes deliver 4 m/s^2, gate assumes 6, and the hazard is a stop line: nothing "
+           "comes into view, so nothing triggers an early brake test. The weakness is measured only once the stop "
+           "has begun. Kept as a pinned limit.",
+           profile=B, planner="blind", cruise=22.0, boundary=100.0, true_decel=4.0, expect="known_limit"))
     add(_s("bbw_brake_fade_mid_stop", g, "Brakes fade to 2.5 m/s^2 after 4 s; stopped car 140 m ahead.",
            profile=B, planner="blind", cruise=25.0, obstacles=[Obstacle(140.0)], decel_changes=[(4.0, 2.5)]))
     for i, s in enumerate(S):

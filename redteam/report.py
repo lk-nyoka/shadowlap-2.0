@@ -604,6 +604,15 @@ def render(R):
         "from a pinned failure to a regression test. Cost to normal use did not change (clean: 0 false stops, 107 slowed; "
         "flaky: 22 false stops, 0 false handoffs, 232 slowed). Sets 1 to 5 were re-run as validation, then set 6 was "
         "pre-registered at the code-freeze commit and run once.",
+        "**Round 4, after set 6 (evaluation only; the gate is unchanged).** Three surviving planted bugs were "
+        "test gaps, not masking: a parameter search found scenarios tight enough to expose them "
+        "(`mower_both_ranges_late` for sensor age, `mower_dog_runs_at_mower` and `bbw_oncoming_car` for approach "
+        "speed), and the gate alone now catches 11 of 12 planted bugs (was 9). Adding those scenarios shifted "
+        "every catalog scenario's noise seed, and `bbw_wet_road_demand_not_met`, called safe in round 3, broke. "
+        "Across 200 noise draws it breaches in 26 (13%): round 3 had judged it on one draw. It is a known limit "
+        "again, pinned at a seed that shows the failure, and every in-scope scenario now runs under 50 noise "
+        "draws as a CI-gated check. Sealed set 6 is unaffected: it uses the fuzzer, not the catalog, and its "
+        "numbers reproduce exactly.",
     ]
     for i, h in enumerate(hist, 1):
         w(f"{i}. {h}")
