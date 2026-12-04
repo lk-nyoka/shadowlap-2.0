@@ -87,7 +87,7 @@ All four are implemented in this repository and run in simulation; none is a com
 
 | Experiment | Size | Used to fix bugs? | No safeguard | Fixed-distance | Conventional | Shadow Lap |
 |---|---|---|---|---|---|---|
-| Scripted scenarios, in scope | 45 | yes | 45 | ⟪NAIVE_CAT⟫ | ⟪CONV_CAT⟫ | **0** |
+| Scripted scenarios, in scope | ⟪CAT_N⟫ | yes | ⟪CAT_N⟫ | ⟪NAIVE_CAT⟫ | ⟪CONV_CAT⟫ | **0** |
 | **Sealed ⟪SEALED_NAME⟫** (seeds ⟪SEALED_RANGE⟫, pre-registered, run once) | ⟪H5_N⟫ sessions | **no** | ⟪H5_B⟫ | ⟪H5_NAIVE⟫ | ⟪H5_CONV⟫ | **⟪H5_G⟫** (95% upper bound ⟪H5_UB⟫) |
 | Adversarial family (written after the gate) | ⟪ADV_N⟫ sessions | yes | ⟪ADV_B⟫ | ⟪ADV_NAIVE⟫ | ⟪ADV_CONV⟫ | ⟪ADV_G⟫ |
 
@@ -182,7 +182,7 @@ Primary:
   in ⟪H5_N⟫ against ⟪H5_CONV⟫ for a careful single-sensor design, and a reported, fixed and re-run miss on set 5;
   enforcement attacks; the recall replay stops 1.05 s before the recorded collision.
 - **Best in detecting degraded sensors:** the conventional rung, which already has full health checks, fails
-  ⟪CONV_CAT⟫ of 45 scenarios; each is a failure that looks normal to one sensor, which the shadow checker catches.
+  ⟪CONV_CAT⟫ of ⟪CAT_N⟫ scenarios; each is a failure that looks normal to one sensor, which the shadow checker catches.
 - **Best in reproducible physical-safety testing:** one command, a pre-registered sealed set, a separate oracle,
   mutation tests, verifiable Safety Receipts, CI on 3 operating systems x 2 Python versions.
 

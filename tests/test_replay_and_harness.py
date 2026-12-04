@@ -67,7 +67,7 @@ class TestReplay(unittest.TestCase):
 class TestHarness(unittest.TestCase):
     def test_catalog_size_and_groups(self):
         cat = catalog()
-        self.assertTrue(30 <= len(cat) <= 50, len(cat))
+        self.assertTrue(30 <= len(cat) <= 60, len(cat))
         self.assertEqual(len({s.name for s in cat}), len(cat))
         for g in ("obstacle", "cliff", "boundary", "too_fast", "frozen_stuck", "degraded_data", "conflicting",
                   "override", "handoff", "recovery", "actuator"):

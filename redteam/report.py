@@ -29,8 +29,8 @@ MUTANT_INFO = {
     "rated speed cap x2": ("too-fast planner scenarios", "equivalent"),
     "stopping formula drops the v^2 term": ("any fast approach to a hazard", "gap"),
     "unit error: range read in cm as m (x100)": ("every obstacle scenario", "masked"),
-    "sensor age ignored": ("delayed-data scenarios", "gap"),
-    "approach speed ignored": ("approaching-object scenarios (child, toddler, cut-in)", "gap"),
+    "sensor age ignored": ("delayed-data scenarios, above all mower_both_ranges_late", "gap"),
+    "approach speed ignored": ("approaching-object scenarios, above all mower_dog_runs_at_mower and bbw_oncoming_car", "gap"),
     "sensor mapping swapped (gate reads range_b as range_a)": ("thin pole, stuck/biased primary sensor", "masked"),
 }
 SURVIVOR_WHY = {
@@ -95,11 +95,13 @@ def headline(R):
     h = R["fuzz_holdout"]
     cf = R["cost_flaky"]
     c = R["cost"]
+    n_un = sum(1 for r in cat if r["expect"] == "unavoidable")
+    n_kl = len(cat) - len(safe) - n_un
     return "\n".join([
-        "Catalog: 50 scenarios = 45 in scope + 2 physically unavoidable + 3 documented known limits.",
-        f"  No safeguard: {base} of 50 end in harm. Fixed-distance stop: {nv} of 45 in-scope. Conventional "
-        f"(same stopping envelope and sensor-health monitor, one range sensor, no shadow checker or handoff): {sum(1 for r in safe if r['conventional']['avoidable'])} of 45.",
-        f"  Shadow Lap: {g_bad} of 45 in-scope end in harm; the 2 unavoidable still hit (slower); the 3 known limits still fail.",
+        f"Catalog: {len(cat)} scenarios = {len(safe)} in scope + {n_un} physically unavoidable + {n_kl} documented known limits.",
+        f"  No safeguard: {base} of {len(cat)} end in harm. Fixed-distance stop: {nv} of {len(safe)} in-scope. Conventional "
+        f"(same stopping envelope and sensor-health monitor, one range sensor, no shadow checker or handoff): {sum(1 for r in safe if r['conventional']['avoidable'])} of {len(safe)}.",
+        f"  Shadow Lap: {g_bad} of {len(safe)} in-scope end in harm; the {n_un} unavoidable still hit (slower); the {n_kl} known limits still fail.",
         f"Sealed set 6 (pre-registered, run once): {h['sessions']} sessions. Avoidable harm: Shadow Lap "
         f"{h['guarded']['sessions_with_avoidable_breach']}, conventional {h['conventional']['sessions_with_avoidable_breach']}, "
         f"fixed-distance stop {h['naive']['sessions_with_avoidable_breach']}, "
@@ -238,7 +240,9 @@ def render(R):
     w("")
 
     # ---------------------------------------------------------------- 3 catalog
-    w("## 3. Scripted catalog: 45 in scope, 2 unavoidable, 3 known limits\n")
+    _safe = sum(1 for r in cat if r["expect"] == "safe")
+    _un = sum(1 for r in cat if r["expect"] == "unavoidable")
+    w(f"## 3. Scripted catalog: {_safe} in scope, {_un} unavoidable, {len(cat) - _safe - _un} known limits\n")
     groups = []
     for r in cat:
         if r["group"] not in groups:

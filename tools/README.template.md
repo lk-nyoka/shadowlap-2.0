@@ -63,7 +63,7 @@ handoff); and **Shadow Lap**. All four are implemented here and run in simulatio
 
 | Experiment | Count | Used in development? | No safeguard | Fixed-distance stop | Conventional | **Shadow Lap** |
 |---|---|---|---|---|---|---|
-| Scripted failure scenarios, in scope | 45 | yes | 45 | ⟪NAIVE_CAT⟫ | ⟪CONV_CAT⟫ | **0** |
+| Scripted failure scenarios, in scope | ⟪CAT_N⟫ | yes | ⟪CAT_N⟫ | ⟪NAIVE_CAT⟫ | ⟪CONV_CAT⟫ | **0** |
 | Scripted: physically unavoidable / known limits | 2 / 3 | yes | 2 / 3 | - | - | 2 (slower impact) / 3 |
 | **Sealed ⟪SEALED_NAME⟫**, [pre-registered](docs/PREREGISTRATION.md), run once | ⟪H5_N⟫ sessions | **no** | ⟪H5_B⟫ | ⟪H5_NAIVE⟫ | ⟪H5_CONV⟫ | **⟪H5_G⟫** (95% upper bound ⟪H5_UB⟫) |
 | Worst avoidable impact speed on ⟪SEALED_NAME⟫ (all profiles; double-digit speeds are car sessions) | | | ⟪H5_WORST_B⟫ m/s | ⟪H5_WORST_NAIVE⟫ m/s | ⟪H5_WORST_CONV⟫ m/s | ⟪H5_WORST_G⟫ m/s |
@@ -132,7 +132,7 @@ untested**: it has never run on a board. The blade has its own output, off whene
    recompute from the log with `verify-receipts`.
 
 **Why five layers and not a simple stop rule?** The fixed-distance stop (`redteam/naive.py`) handles ⟪NAIVE_OK⟫
-of the 45 in-scope scenarios; the ⟪NAIVE_CAT⟫ it misses are all sensor failures. The conventional rung adds full
+of the ⟪CAT_N⟫ in-scope scenarios; the ⟪NAIVE_CAT⟫ it misses are all sensor failures. The conventional rung adds full
 health checks and still misses ⟪CONV_CAT⟫: failures that look normal to one sensor (stuck at "clear", stale but
 stamped fresh, biased) and weak-brake cases that need the early warning. That gap is what the shadow checker
 and early warning are for.

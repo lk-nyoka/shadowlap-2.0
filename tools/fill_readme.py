@@ -61,7 +61,7 @@ def main():
         real_noise = "**not yet measured**"
     vals = {
         "RUNTIME_MIN": round(R["manifest"]["runtime_s"] / 60),
-        "NAIVE_CAT": naive_bad, "NAIVE_OK": len(safe) - naive_bad,
+        "NAIVE_CAT": naive_bad, "NAIVE_OK": len(safe) - naive_bad, "CAT_N": len(safe),
         "CONV_CAT": sum(1 for r in safe if r["conventional"]["avoidable"]),
         "H5_N": f"{h['sessions']:,}", "H5_G": h["guarded"]["sessions_with_avoidable_breach"],
         "H5_UB": ub(h["guarded"]["sessions_with_avoidable_breach"], h["sessions"]),

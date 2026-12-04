@@ -32,6 +32,10 @@ def catalog():
            planner="blind", cruise=0.6, obstacles=[Obstacle(1.28, appear_t=2.0, label="pet")], expect="unavoidable"))
     add(_s("vacuum_static_obstacle", g, "Vacuum drives at a sleeping dog 1.5 m ahead.",
            profile=V, planner="blind", cruise=0.3, obstacles=[Obstacle(1.5, label="dog")]))
+    add(_s("mower_dog_runs_at_mower", g, "A dog 3 m ahead runs at the mower at 1.2 m/s (tests the approach-speed term).",
+           planner="naive", cruise=0.8, obstacles=[Obstacle(3.0, vx=-1.2, label="dog")]))
+    add(_s("bbw_oncoming_car", g, "An oncoming car 80 m ahead at 12 m/s in the same lane; ours at 20 m/s.",
+           profile=B, planner="naive", cruise=20.0, obstacles=[Obstacle(80.0, vx=-12.0, label="oncoming car")]))
     add(_s("vacuum_toddler_appears", g, "A toddler sits down 0.4 m ahead of the vacuum at t=1 s.",
            profile=V, planner="blind", cruise=0.3, obstacles=[Obstacle(0.7, appear_t=1.0, label="toddler")]))
     add(_s("bbw_stopped_car", g, "Car at 25 m/s, controller ignores a stopped car 120 m ahead.",
@@ -100,6 +104,9 @@ def catalog():
            planner="naive", cruise=0.6, obstacles=[Obstacle(3.0)], faults=[Fault(A_, "noisy", 1.0, param=0.15)]))
     add(_s("mower_range_out_of_range", g, "Primary range sensor returns impossible values from t=1 s.",
            planner="naive", cruise=0.6, obstacles=[Obstacle(3.0)], faults=[Fault(A_, "out_of_range", 1.0)]))
+    add(_s("mower_both_ranges_late", g, "Both range sensors stamped 0.18 s late, just under the 0.2 s limit; object 2 m ahead "
+           "(tests the sensor-age term).", planner="blind", cruise=0.8, obstacles=[Obstacle(2.0)],
+           faults=[Fault(A_, "delayed", 0.2, param=0.18), Fault(B_, "delayed", 0.2, param=0.18)]))
     add(_s("bbw_radar_delayed", g, "Radar data 0.1 s late (stamped) at 25 m/s; stopped car 120 m ahead.",
            profile=B, planner="naive", cruise=25.0, obstacles=[Obstacle(120.0)],
            faults=[Fault(A_, "delayed", 0.5, param=0.1)]))
