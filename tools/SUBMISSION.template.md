@@ -167,6 +167,7 @@ Blade run-down is not modelled. The Arduino actuator guard is written but untest
 ## Links
 
 - Repository: https://github.com/lk-nyoka/shadowlap-2.0
+- Project site: https://lk-nyoka.github.io/shadowlap-2.0/
 - Results (generated): https://github.com/lk-nyoka/shadowlap-2.0/blob/main/docs/RESULTS.md
 - Pre-registration of the sealed set: https://github.com/lk-nyoka/shadowlap-2.0/blob/main/docs/PREREGISTRATION.md
 - Safety case: https://github.com/lk-nyoka/shadowlap-2.0/blob/main/docs/SAFETY-CASE.md

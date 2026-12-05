@@ -10,6 +10,8 @@ blocked, the device is held still, and control goes to a person.**
 | Judged by a separate oracle that reads simulator ground truth, never the gate's decisions | Judged by an independent party: one author wrote the gate, the scenarios and the oracle |
 | Safe *under stated assumptions*, for hazards its healthy sensors can see (`docs/MODEL-ASSUMPTIONS.md`) | Proof that no failure exists: "0 found" is not "none exist" |
 
+> **Project site:** https://lk-nyoka.github.io/shadowlap-2.0/
+>
 > **Does it hold?** On 3,000 pre-registered simulated sessions never used in development: ⟪H5_G⟫ with
 > avoidable harm (**⟪MOWER_G⟫ of ⟪MOWER_N⟫ mower sessions**), against ⟪H5_CONV⟫ for a careful
 > single-sensor design and ⟪H5_B⟫ with no safeguard. Evidence: [Results](docs/RESULTS.md) ·
