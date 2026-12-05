@@ -53,7 +53,7 @@ verdict            : GATE_TOO_LATE                <- shadow checker switched off
 
 ## Evidence at a glance
 
-All numbers come from `python -m redteam` (about 21 minutes; full tables in
+All numbers come from `python -m redteam` (about 23 minutes; full tables in
 [docs/RESULTS.md](docs/RESULTS.md)). *Used in development* means failures found there led to fixes, so the
 fair row is the sealed set marked **no**. Four safeguards are compared on identical inputs (definitions in
 [RESULTS §5](docs/RESULTS.md)): **no safeguard**; a **fixed-distance stop** (speed cap, stop when the front sensor
@@ -63,7 +63,7 @@ handoff); and **Shadow Lap**. All four are implemented here and run in simulatio
 
 | Experiment | Count | Used in development? | No safeguard | Fixed-distance stop | Conventional | **Shadow Lap** |
 |---|---|---|---|---|---|---|
-| Scripted failure scenarios, in scope | 45 | yes | 45 | 10 | 7 | **0** |
+| Scripted failure scenarios, in scope | 47 | yes | 47 | 11 | 6 | **0** |
 | Scripted: physically unavoidable / known limits | 2 / 3 | yes | 2 / 3 | - | - | 2 (slower impact) / 3 |
 | **Sealed set 6**, [pre-registered](docs/PREREGISTRATION.md), run once | 3,000 sessions | **no** | 1,792 | 244 | 130 | **0** (95% upper bound 0.10%) |
 | Worst avoidable impact speed on set 6 (all profiles; double-digit speeds are car sessions) | | | 64.333 m/s | 36.0 m/s | 29.536 m/s | 0.0 m/s |
@@ -76,7 +76,7 @@ handoff); and **Shadow Lap**. All four are implemented here and run in simulatio
 **Mower sessions on the sealed set: 1,354, with 0 avoidable harm** (95% upper bound 0.22%); the
 rest are vacuum and car sessions.
 
-**The residual, stated plainly.** Sealed set 6 found **0 avoidable harm in 3,000** sessions (95% upper bound 0.10%). That is a measurement on one simulated scenario distribution, not a proof: the three known limits below still fail by design, and each of the two previous sealed sets found one failure the development tests had missed.
+**The residual, stated plainly.** Sealed set 6 found **0 avoidable harm in 3,000** sessions (95% upper bound 0.10%). That is a measurement on one simulated scenario distribution, not a proof: the four known limits below still fail by design, and each of the two previous sealed sets found one failure the development tests had missed.
 
 **History of the sealed sets.** Set 5, sealed in round 3, found 1 avoidable collision in 3,000 (seed 5002235,
 car profile, contact at 1.24 m/s after braking from 13.5 m/s): an oncoming object emerging from behind a slower
@@ -86,7 +86,7 @@ reported as measured, then fixed in round 4 with a fast least-squares approach e
 0.078 m/s, an object already approaching at start-up), fixed in round 3; set 4 re-run gives 0 in 3,000. Both seeds are
 regression tests. Only the newest sealed set counts as unseen.
 
-Also: 12 planted gate bugs, **7 of 12 caught** with the full pipeline and 9 of 12 with the gate alone
+Also: 12 planted gate bugs, **7 of 12 caught** with the full pipeline and 11 of 12 with the gate alone
 (survivors listed); 9 safety properties (the allowed speed never rises as conditions worsen, STOP is irreversible by the planner, ...) checked over thousands of random states; a 720-point sweep
 (0 avoidable harm); a plant-mismatch sweep down to brakes at 50% of what the gate assumes.
 
@@ -131,9 +131,9 @@ untested**: it has never run on a board. The blade has its own output, off whene
 6. **Every stop leaves a receipt.** Each intervention writes a hash-chained Safety Receipt that anyone can
    recompute from the log with `verify-receipts`.
 
-**Why five layers and not a simple stop rule?** The fixed-distance stop (`redteam/naive.py`) handles 35
-of the 45 in-scope scenarios; the 10 it misses are all sensor failures. The conventional rung adds full
-health checks and still misses 7: failures that look normal to one sensor (stuck at "clear", stale but
+**Why five layers and not a simple stop rule?** The fixed-distance stop (`redteam/naive.py`) handles 36
+of the 47 in-scope scenarios; the 11 it misses are all sensor failures. The conventional rung adds full
+health checks and still misses 6: failures that look normal to one sensor (stuck at "clear", stale but
 stamped fresh, biased) and weak-brake cases that need the early warning. That gap is what the shadow checker
 and early warning are for.
 
@@ -160,7 +160,7 @@ quick run ends with `All checks passed (within the tested scope ...)`. The full 
 |---|---|
 | Unit, property, receipt and attack tests | the build fails and names the test |
 | Every in-scope catalog scenario, development fuzz session, adversarial session and sweep point is free of avoidable harm (the sealed set is reported, not gated) | the build fails and prints the seeds to replay |
-| The 3 known limits still fail | the build fails: a limit moved, so the docs must change |
+| The 4 known limits still fail, and every in-scope scenario is safe under 50 sensor-noise draws | the build fails: a limit moved, so the docs must change |
 | Every catalog scenario ends in harm without a safeguard | the build fails: the scenario tests nothing |
 | Removing single layers changes the outcome | the build fails: the harness would be vacuous |
 
@@ -197,8 +197,9 @@ guard.accept(signer.sign(t, d.speed), t)      # shadowlap2.actuator: the only pa
   Robotic-mower product safety falls under IEC 60335-2-107; nothing here has been assessed against it.
 - **Limits.** Simulation and synthetic logs only, so far. Same author for gate, tests and oracle.
   Forward motion only: no turning, side impacts or slopes, and blade run-down after cut-off is not modelled.
-  Three pinned undetectable failures: both range sensors stuck "clear", the single cliff sensor stuck "floor",
-  and brakes weaker than assumed before a stop line (the weak-brake monitor needs braking to notice). A newly
+  Four pinned known limits: both range sensors stuck "clear", the single cliff sensor stuck "floor", and brakes
+  weaker than assumed before a stop line (always) or a stopped car (13% of noise draws); the weak-brake monitor
+  needs braking to notice. A newly
   visible object is assumed to approach at 1.5 m/s for 0.3 s, which briefly slows the mower. A person
   sometimes gets little notice (the device is already stopping). Latency is from pure Python on a cloud VM. The
   Gemini runs are 5 fixed scenarios on one small model, and they ran before the round-3 changes (no
