@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f0e7">
+  <meta name="description" content="Shadow Lap 2.0 is a deterministic safety gate for robot mowers. Explore the replay, safety envelope, and sealed simulation results.">
+  <title>Shadow Lap 2.0 — stop before the edge</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <a class="wordmark" href="#top" aria-label="Shadow Lap home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><span>SHADOW LAP<span class="wordmark-version"> / 2.0</span></span></a>
+    <nav class="main-nav" aria-label="Main navigation">
+      <a href="#how">How it works</a><a href="#evidence">Evidence</a><a href="#limits">Scope</a>
+    </nav>
+    <a class="nav-cta" href="https://github.com/lk-nyoka/shadowlap-2.0" target="_blank" rel="noreferrer">View repository <span aria-hidden="true">↗</span></a>
+  </header>
+
+  <main id="main">
+    <section class="hero shell" id="top">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="status-dot"></span> A pre-action safety gate for robot mowers</p>
+        <h1>The motor only hears commands that can <em>stop in time.</em></h1>
+        <p class="hero-lede">Shadow Lap checks every proposed move against sensor health and stopping room. If the numbers do not fit, it withholds the command, holds the mower still, and then calls a person.</p>
+        <div class="hero-actions">
+          <a class="button button-dark" href="#proof">See the 60-second proof <span aria-hidden="true">↓</span></a>
+          <a class="text-link" href="https://github.com/lk-nyoka/shadowlap-2.0" target="_blank" rel="noreferrer">Explore the open-source project <span aria-hidden="true">↗</span></a>
+        </div>
+        <p class="hero-note"><span class="mono-tag">REFERENCE BUILD</span> Python 3.12+ · standard library · no learned model in the safety path</p>
+      </div>
+      <div class="hero-scene-wrap" aria-label="Conceptual 3D illustration of a robot mower checking a hazard">
+        <canvas id="scene" aria-label="A conceptual robot mower, sensor rays, and a stop boundary"></canvas>
+        <div class="scene-label scene-label-top"><span class="label-index">01</span><span>RANGE A <b>STUCK · CLEAR</b></span></div>
+        <div class="scene-label scene-label-bottom"><span class="label-index label-orange">02</span><span>RANGE B <b>0.598 m</b></span></div>
+        <div class="scene-decision"><span class="decision-icon" aria-hidden="true">×</span><span><small>GATE DECISION</small><strong>VETO → STOP</strong></span></div>
+        <div class="scene-caption">Illustrative scene · not a product rendering</div>
+      </div>
+      <div class="hero-stamp"><span>01</span><span>MOVE<br>SAFELY</span><span class="stamp-line"></span><span>REPLAY<br>EVERYTHING</span></div>
+    </section>
+
+    <section class="proof-strip" id="proof" aria-label="Headline results">
+      <div class="proof-inner shell">
+        <p class="proof-kicker">THE SEALED RUN<br><span>SIMULATION · SET 6</span></p>
+        <div class="proof-stat"><strong>0<span>/</span>3,000</strong><span>sessions with avoidable harm<br><small>all three simulated profiles</small></span></div>
+        <div class="proof-stat"><strong>0<span>/</span>1,354</strong><span>mower sessions with avoidable harm<br><small>sealed, pre-registered seed set</small></span></div>
+        <a class="proof-link" href="https://github.com/lk-nyoka/shadowlap-2.0/blob/main/docs/RESULTS.md" target="_blank" rel="noreferrer">Read the full results <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+
+    <section class="story-section shell" id="how">
+      <div class="section-heading">
+        <p class="eyebrow"><span class="section-number">01 / THE GATE</span></p>
+        <h2>A planner can propose.<br><em>It cannot authorize.</em></h2>
+        <p>Every control tick, a deterministic pipeline checks the request before it reaches the actuator. A separate oracle scores the simulated run from physical ground truth.</p>
+      </div>
+      <div class="flow-panel">
+        <div class="flow-topline"><span>CONTROL PATH / REFERENCE ARCHITECTURE</span><span class="flow-live"><i></i> PRE-ACTION CHECK</span></div>
+        <div class="flow-row">
+          <div class="flow-node planner"><span class="node-index">00</span><span class="node-icon">↗</span><strong>Planner</strong><small>untrusted proposal</small></div>
+          <span class="flow-arrow" aria-hidden="true">→</span>
+          <div class="flow-node"><span class="node-index">01</span><span class="node-icon">⌁</span><strong>Sensor health</strong><small>stale · stuck · noisy</small></div>
+          <span class="flow-arrow" aria-hidden="true">→</span>
+          <div class="flow-node"><span class="node-index">02</span><span class="node-icon">⌖</span><strong>Stop envelope</strong><small>hazard · edge · boundary</small></div>
+          <span class="flow-arrow" aria-hidden="true">→</span>
+          <div class="flow-node"><span class="node-index">03</span><span class="node-icon">◉</span><strong>Shadow check</strong><small>second sensor · lower wins</small></div>
+          <span class="flow-arrow" aria-hidden="true">→</span>
+          <div class="flow-node"><span class="node-index">04</span><span class="node-icon">⌁</span><strong>Handoff hold</strong><small>stop first · alert a person</small></div>
+          <span class="flow-arrow" aria-hidden="true">→</span>
+          <div class="flow-node actuator"><span class="node-index">05</span><span class="node-icon">▣</span><strong>Actuator guard</strong><small>signed · expires in 100 ms</small></div>
+          <span class="flow-arrow" aria-hidden="true">→</span>
+          <div class="motor-node"><span class="motor-ring">M</span><strong>Motor</strong></div>
+        </div>
+        <div class="flow-foot"><span><b>STOP LATCH</b> · person command always wins</span><span>NO VALID AUTHORIZATION → NO MOTION</span></div>
+      </div>
+      <div class="formula-row">
+        <div class="formula-label"><span class="eyebrow">THE SAFETY CONTRACT</span><strong>Stop short, under stated assumptions.</strong></div>
+        <code>v(τ + Δt + age) + v² / 2a ≤ d − margin − 2σ − d<sub>approach</sub></code>
+        <a href="https://github.com/lk-nyoka/shadowlap-2.0/blob/main/docs/MODEL-ASSUMPTIONS.md" target="_blank" rel="noreferrer">See assumptions <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+
+    <section class="replay-section" id="replay">
+      <div class="shell replay-grid">
+        <div class="replay-copy">
+          <p class="eyebrow"><span class="section-number">02 / ONE REPLAY</span></p>
+          <h2>A sensor sticks<br>at <em>“all clear.”</em></h2>
+          <p>The synthetic replay models a failure class described in the 2024 Honda Miimo recall. The front sensor freezes. A second sensor still sees the chair. Shadow Lap refuses the move before the collision timestamp in the log.</p>
+          <p class="recall-caveat">Recall used as motivation only. No Honda mower or real device data was tested.</p>
+          <a class="text-link" href="https://github.com/lk-nyoka/shadowlap-2.0/blob/main/docs/WALKTHROUGH.md" target="_blank" rel="noreferrer">Read the replay walkthrough <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="replay-visual">
+          <img src="assets/recall-replay.png" alt="Project gallery diagram showing the simulated stuck-sensor replay and the shadow checker stopping before the recorded collision" loading="lazy">
+          <div class="timeline" aria-label="Replay timeline">
+            <div class="timeline-event"><span class="timeline-time">1.00 s</span><span class="timeline-mark mark-warning"></span><span>Front sensor sticks at clear</span></div>
+            <div class="timeline-event"><span class="timeline-time">4.00 s</span><span class="timeline-mark mark-stop"></span><span>Shadow check holds mower</span></div>
+            <div class="timeline-event"><span class="timeline-time">5.05 s</span><span class="timeline-mark mark-harm"></span><span>Recorded collision without gate</span></div>
+            <div class="timeline-margin"><strong>1.05 s</strong><span>stop margin in this synthetic replay</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="evidence-section shell" id="evidence">
+      <div class="evidence-heading">
+        <div><p class="eyebrow"><span class="section-number">03 / EVIDENCE</span></p><h2>Show the miss.<br><em>Then show the margin.</em></h2></div>
+        <p>The sealed set compares safeguards on identical simulated sessions. The clean-run control checks that the gate does not stop ordinary movement unnecessarily.</p>
+      </div>
+      <div class="evidence-grid">
+        <div class="evidence-image"><img src="assets/baseline-ladder.png" alt="Project results graphic comparing avoidable harm on the sealed set: 1,792 with no safeguard, 130 with a conventional single-sensor design, and 0 with Shadow Lap" loading="lazy"></div>
+        <div class="evidence-cards">
+          <article class="metric-card"><span class="metric-label">SEALED SET 6 · 3,000 SESSIONS</span><strong>0.10<span>%</span></strong><p>One-sided 95% upper bound for avoidable harm in this simulated distribution.</p></article>
+          <article class="metric-card metric-card-light"><span class="metric-label">CLEAN POSITIVE CONTROL</span><strong>0<span>/1,000</span></strong><p>False stops in clean ordinary sessions.</p></article>
+          <article class="metric-card metric-card-orange"><span class="metric-label">MECHANISM ATTACKS</span><strong>16<span>/16</span></strong><p>Attack cases passed: bypass, replay, crash, hang, flood, NaN, and more.</p></article>
+        </div>
+      </div>
+      <p class="evidence-footnote">Set 6 was pre-registered and run once. Older validation sets found failures; those were reported and fixed in later rounds. Three documented known-limit scenarios still fail. Full denominators and history are in <a href="https://github.com/lk-nyoka/shadowlap-2.0/blob/main/docs/RESULTS.md" target="_blank" rel="noreferrer">RESULTS.md ↗</a>.</p>
+    </section>
+
+    <section class="try-section" id="try">
+      <div class="shell try-grid">
+        <div class="try-copy"><p class="eyebrow"><span class="section-number">04 / RUN IT YOURSELF</span></p><h2>One replay.<br><em>One command.</em></h2><p>Python 3.12 or newer. No install step. The example log is synthetic and ships in the repository.</p><a class="button button-orange" href="https://github.com/lk-nyoka/shadowlap-2.0" target="_blank" rel="noreferrer">Get the project <span aria-hidden="true">↗</span></a></div>
+        <div class="terminal" aria-label="Commands to replay a synthetic mower log">
+          <div class="terminal-bar"><span class="terminal-dots"><i></i><i></i><i></i></span><span>shadow-lap / local replay</span><span class="terminal-status">READY</span></div>
+          <pre><span class="terminal-muted"># Clone the reference implementation</span>
+git clone https://github.com/lk-nyoka/shadowlap-2.0
+cd shadowlap-2.0
+
+<span class="terminal-muted"># Replay the stuck-sensor case</span>
+python -m shadowlap2 replay \
+  examples/logs/mower_range_stuck_safe.csv \
+  --profile robot_mower
+
+<span class="terminal-muted"># Expected: STOPPED_BEFORE_HARM</span></pre>
+          <div class="terminal-bottom"><span><i></i> SYNTHETIC LOG · REPRODUCIBLE</span><a href="https://github.com/lk-nyoka/shadowlap-2.0/blob/main/docs/RESULTS.md" target="_blank" rel="noreferrer">Full red-team run ↗</a></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="limits-section shell" id="limits">
+      <div class="limits-title"><span class="limit-icon" aria-hidden="true">!</span><div><p class="eyebrow">SCOPE, WITHOUT THE GLOSS</p><h2>A reference implementation.<br><em>Not a safety certification.</em></h2></div></div>
+      <div class="limits-grid">
+        <p>Evidence comes from simulation and synthetic logs. No real mower has been tested. Braking performance, latency and cliff-sensor look-ahead are assumptions for the reference profile, not measured device values.</p>
+        <p>The model covers forward, one-dimensional motion. Common-mode failure of both range sensors, a stuck single cliff sensor, weak brakes before the first hard stop, turning and blade run-down remain outside the safety claim.</p>
+      </div>
+      <a class="text-link" href="https://github.com/lk-nyoka/shadowlap-2.0/blob/main/docs/THREAT-MODEL.md" target="_blank" rel="noreferrer">Read the threat model and known limits <span aria-hidden="true">↗</span></a>
+    </section>
+
+    <section class="last-cta shell">
+      <div class="last-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+      <p class="eyebrow">SHADOW LAP 2.0 · OPEN SOURCE · MIT</p>
+      <h2>Refuse the move.<br><em>Keep the evidence.</em></h2>
+      <p>Read the source, replay the stop, inspect the assumptions.</p>
+      <a class="button button-dark" href="https://github.com/lk-nyoka/shadowlap-2.0" target="_blank" rel="noreferrer">Explore Shadow Lap on GitHub <span aria-hidden="true">↗</span></a>
+    </section>
+  </main>
+
+  <footer class="site-footer shell"><a class="wordmark" href="#top"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><span>SHADOW LAP<span class="wordmark-version"> / 2.0</span></span></a><span>Built to be questioned. Designed to be replayed.</span><a href="https://github.com/lk-nyoka/shadowlap-2.0" target="_blank" rel="noreferrer">SOURCE ↗</a></footer>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    const canvas = document.querySelector('#scene');
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const hex = (v) => new THREE.Color(v);
+    const v3 = (v) => new THREE.Vector3(...v);
+
+    async function startScene() {
+      try {
+        const cfg = await fetch('./three.json').then((r) => {
+          if (!r.ok) throw new Error('three.json unavailable');
+          return r.json();
+        });
+        const scene = new THREE.Scene();
+        scene.background = hex(cfg.background);
+        const camera = new THREE.PerspectiveCamera(cfg.camera.fov, 1, 0.1, 100);
+        camera.position.copy(v3(cfg.camera.position));
+        camera.lookAt(...cfg.camera.lookAt);
+        const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:false});
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.16;
+
+        scene.add(new THREE.HemisphereLight(0xf7f5ec, 0x64705e, 2.0));
+        const sun = new THREE.DirectionalLight(0xfff7e9, 3.0);
+        sun.position.set(-3, 8, 5); sun.castShadow = true; scene.add(sun);
+        const fill = new THREE.DirectionalLight(0xa8c6a1, 1.25); fill.position.set(5, 3, -4); scene.add(fill);
+
+        const materials = new Map();
+        const mat = (color, roughness=.78, metalness=.02) => {
+          const key = `${color}|${roughness}|${metalness}`;
+          if (!materials.has(key)) materials.set(key, new THREE.MeshStandardMaterial({color:hex(color), roughness, metalness}));
+          return materials.get(key);
+        };
+        const stage = new THREE.Group(); scene.add(stage);
+        for (const item of cfg.objects) {
+          if (item.type === 'line') {
+            const points = item.points.map(v3);
+            const geo = new THREE.BufferGeometry().setFromPoints(points);
+            stage.add(new THREE.Line(geo, new THREE.LineBasicMaterial({color:hex(item.color), transparent:true, opacity:item.opacity ?? 1})));
+            continue;
+          }
+          if (item.type === 'grid') {
+            const pts = [];
+            const extent=item.extent, step=item.step;
+            for (let n=-extent;n<=extent;n+=step) { pts.push(new THREE.Vector3(n,.012,-extent),new THREE.Vector3(n,.012,extent),new THREE.Vector3(-extent,.012,n),new THREE.Vector3(extent,.012,n)); }
+            const geo=new THREE.BufferGeometry().setFromPoints(pts);
+            stage.add(new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:hex(item.color),transparent:true,opacity:item.opacity})));
+            continue;
+          }
+          let geo;
+          if (item.type === 'plane') geo = new THREE.PlaneGeometry(item.size[0], item.size[1]);
+          if (item.type === 'box') geo = new THREE.BoxGeometry(...item.size);
+          if (item.type === 'cylinder') geo = new THREE.CylinderGeometry(item.radius, item.radius, item.height, 24);
+          if (item.type === 'torus') geo = new THREE.TorusGeometry(item.radius, item.tube, 8, 48);
+          if (!geo) continue;
+          const mesh = new THREE.Mesh(geo, mat(item.color, item.roughness, item.metalness));
+          mesh.position.copy(v3(item.position || [0,0,0]));
+          if (item.rotation) mesh.rotation.set(...item.rotation);
+          if (item.scale) mesh.scale.set(...item.scale);
+          mesh.castShadow = item.castShadow ?? item.type !== 'plane';
+          mesh.receiveShadow = item.receiveShadow ?? item.type === 'plane';
+          if (item.id === 'mower') mesh.userData.isMower = true;
+          stage.add(mesh);
+        }
+        const ground = stage.children.find((o) => o.geometry?.type === 'PlaneGeometry');
+        if (ground) ground.rotation.x = -Math.PI/2;
+
+        const resize = () => {
+          const w=canvas.clientWidth, h=canvas.clientHeight;
+          if (!w || !h) return;
+          renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix();
+        };
+        new ResizeObserver(resize).observe(canvas.parentElement); resize();
+        const clock=new THREE.Clock();
+        const frame=() => {
+          const t=clock.getElapsedTime();
+          if (!reduceMotion) stage.rotation.y=Math.sin(t*.16)*.035;
+          renderer.render(scene,camera);
+          if (!reduceMotion) requestAnimationFrame(frame);
+        };
+        frame();
+      } catch (err) {
+        canvas.hidden = true;
+        document.querySelector('.hero-scene-wrap').classList.add('scene-fallback');
+      }
+    }
+    startScene();
+  </script>
+</body>
+</html>
