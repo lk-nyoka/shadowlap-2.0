@@ -5,6 +5,9 @@ of the chair; the motor only moves on signed, expiring authorisations. Run: pyth
 """
 import os
 import random
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))   # works from a fresh clone too
 from shadowlap2.actuator import ActuatorGuard, GateSigner
 from shadowlap2.frame import Frame, Reading
 from shadowlap2.pipeline import SafetyPipeline
