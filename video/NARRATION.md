@@ -7,14 +7,14 @@ mixed under the music (the music dips under speech, and the STOP moment stays si
 | Time | Line |
 |---|---|
 | 0:01 | Autonomous machines are getting better at deciding where to go. But a decision is not permission to move. |
-| 0:08 | In 2024, a robot-mower recall: a sensor could get stuck, and keep reporting "all clear". The planner can be wrong. The sensor can be wrong. And the motor still moves. |
-| 0:18 | Shadow Lap sits between the planner and the motor. Every fifty milliseconds, five checks decide what the motor may do. No learned model in the safety path. |
+| 0:08 | UK OPSS recalled Honda Miimo mowers in 2024 because a sensor shaft could stick and miss obstacles. This replay simulates that fault. |
+| 0:18 | Every 50 milliseconds, five safety layers check each proposal. A separate actuator guard enforces the decision. No learned model is in the safety path. |
 | 0:30 | This is a replay of that failure. The front sensor sticks at "clear". The second sensor is still measuring. |
 | 0:38 | *(stay silent for the STOP)* |
-| 0:40 | Stopped at four seconds: one point zero five seconds before the impact recorded in the log, and a person is alerted. |
-| 0:46 | Same log, one check switched off. Nothing stops it. |
-| 0:55 | The motor only takes orders that are signed, numbered and expire in a tenth of a second. Seventeen attacks on that path; all seventeen blocked. |
-| 1:04 | Three thousand simulated sessions it never saw, registered before they ran. Without a safeguard, seventeen hundred and ninety-two ended in harm. With Shadow Lap, none. |
-| 1:13 | Two earlier sealed sets each found one failure. We reported them, fixed them and ran again. |
+| 0:40 | Stopped at 4.00 seconds, 1.05 before logged impact. A person is alerted. |
+| 0:46 | Same log. Shadow check disabled; the second sensor still measures. Nothing stops it. |
+| 0:55 | Commands are authenticated, numbered, and expire in 100 milliseconds. All 17 actuator-path tests passed in the same-process model; hardware isolation is untested. |
+| 1:04 | Across 3,000 held-out simulated sessions: 1,792 avoidable harms without a safeguard, zero with Shadow Lap. |
+| 1:11 | Two earlier sealed sets each found one failure; both were reported, fixed, and rerun. |
 | 1:17 | This is simulation. It has not been tested on a real mower, and it is not certified. |
 | 1:24 | The planner proposes. Shadow Lap checks. The motor only takes what passes. |

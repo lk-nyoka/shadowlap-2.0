@@ -9,5 +9,9 @@
  },
  "attacks_total": 17,
  "attacks_pass": 17,
- "commit": null
+ "attacks_description": "defined actuator-path test cases",
+ "mower_sessions": 1354,
+ "replay_log": "mower_range_stuck_safe.csv",
+ "replay_log_sha256": "877b3f607791574a",
+ "commit": "2fa8831"
 }

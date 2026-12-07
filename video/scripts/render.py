@@ -9,6 +9,7 @@ Needs Pillow and ffmpeg. Every number on screen is listed with its source in vid
 import json
 import math
 import os
+import shutil
 import subprocess
 import sys
 from multiprocessing import Pool
@@ -35,18 +36,39 @@ AMBER = (255, 184, 77)
 RED = (255, 82, 99)
 GREEN = (85, 221, 165)
 
-FD = "/usr/share/fonts/opentype/inter/"
+if os.name == "nt":
+    FD = os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts")
+    FONT_FILES = {"display": "segoeui.ttf", "displayb": "segoeuib.ttf", "light": "segoeuil.ttf",
+                  "body": "segoeui.ttf", "medium": "segoeuib.ttf", "mono": "consola.ttf",
+                  "monob": "consolab.ttf"}
+else:
+    FD = "/usr/share/fonts/opentype/inter/"
+    FONT_FILES = {"display": "InterDisplay-SemiBold.otf", "displayb": "InterDisplay-Bold.otf",
+                  "light": "InterDisplay-Light.otf", "body": "Inter-Regular.otf", "medium": "Inter-Medium.otf",
+                  "mono": "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
+                  "monob": "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"}
+
+
+def ffmpeg_path():
+    available = shutil.which("ffmpeg")
+    if available:
+        return available
+    try:
+        import imageio_ffmpeg
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except ImportError:
+        return "ffmpeg"
+
+
+FFMPEG = ffmpeg_path()
 _f = {}
 
 
 def font(kind, size):
     key = (kind, size)
     if key not in _f:
-        path = {"display": FD + "InterDisplay-SemiBold.otf", "displayb": FD + "InterDisplay-Bold.otf",
-                "light": FD + "InterDisplay-Light.otf", "body": FD + "Inter-Regular.otf",
-                "medium": FD + "Inter-Medium.otf",
-                "mono": "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
-                "monob": "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"}[kind]
+        name = FONT_FILES[kind]
+        path = name if os.path.isabs(name) else os.path.join(FD, name)
         _f[key] = ImageFont.truetype(path, size)
     return _f[key]
 
@@ -111,8 +133,14 @@ class Frame:
         x, y = xy
         f = font(kind, size)
         if spacing:
+            total = sum(f.getlength(ch) for ch in s) + spacing * max(0, len(s) - 1)
+            if anchor[0] == "m":
+                x -= total / 2
+            elif anchor[0] == "r":
+                x -= total
+            glyph_anchor = "l" + anchor[1:]
             for ch in s:
-                self.d.text((x, y + rise), ch, font=f, fill=col(color, a), anchor=anchor)
+                self.d.text((x, y + rise), ch, font=f, fill=col(color, a), anchor=glyph_anchor)
                 x += f.getlength(ch) + spacing
         else:
             self.d.text((x, y + rise), s, font=f, fill=col(color, a), anchor=anchor)
@@ -237,21 +265,22 @@ def s_problem(t):
     lt = t - 7.0
     fw = fade_window(lt, 0, 10, 0.4, 0.6)
     label(fr, t, "THE PROBLEM", fw)
-    fr.text((150, 250), "2024 · A ROBOT-MOWER RECALL", "mono", 24, MUTED, ramp(lt, 0.2) * fw, spacing=2)
-    fr.text((150, 310), "A sensor could get stuck,", "display", 70, ICE, ramp(lt, 0.6) * fw)
-    fr.text((150, 400), "and keep reporting “all clear”.", "display", 70, AMBER, ramp(lt, 1.6) * fw)
-    # a frozen readout card
-    ca = ramp(lt, 2.4) * fw
+    fr.text((150, 250), "2024 · HONDA MIIMO RECALL · UK OPSS", "mono", 24, MUTED,
+            ramp(lt, 0.2) * fw, spacing=2)
+    fr.text((150, 310), "A sensor's mounting shaft", "display", 57, ICE, ramp(lt, 0.6) * fw)
+    fr.text((150, 386), "could stick after repeated", "display", 57, ICE, ramp(lt, 1.35) * fw)
+    fr.text((150, 462), "contact with obstacles, so it", "display", 51, ICE, ramp(lt, 2.1) * fw)
+    fr.text((150, 530), "might not detect them.", "display", 51, AMBER, ramp(lt, 2.8) * fw)
+    # Separate the documented recall defect from our illustrative simulation.
+    ca = ramp(lt, 3.4) * fw
     x0, y0 = 1180, 270
-    fr.rect((x0, y0, x0 + 560, y0 + 230), NAVY, 0.9 * ca, outline=STEEL, oa=0.6 * ca, w=1, r=14)
-    fr.text((x0 + 34, y0 + 30), "RANGE SENSOR A", "mono", 20, MUTED, ca, spacing=2)
-    fr.text((x0 + 34, y0 + 78), "4.00 m", "monob", 64, ICE, ca)
-    blink = 0.55 + 0.45 * math.sin(lt * 5.0)
-    fr.text((x0 + 34, y0 + 172), "CLEAR  ·  STUCK SINCE 1.0 s", "mono", 22, AMBER, ca * blink, spacing=1)
-    for i, (s, c) in enumerate((("The planner can be wrong.", ICE), ("The sensor can be wrong.", ICE),
-                                ("The motor still moves.", RED))):
-        a = ramp(lt, 4.6 + i * 1.0) * fw
-        fr.text((150, 620 + i * 78), s, "light", 52, c, a, rise=10 * (1 - a))
+    fr.rect((x0, y0, x0 + 560, y0 + 270), NAVY, 0.9 * ca, outline=STEEL, oa=0.6 * ca, w=1, r=14)
+    fr.text((x0 + 34, y0 + 24), "OUR SIMULATION · NOT HONDA DATA", "mono", 19, CYAN, ca, spacing=1)
+    fr.text((x0 + 34, y0 + 66), "RANGE SENSOR A", "mono", 20, MUTED, ca, spacing=2)
+    fr.text((x0 + 34, y0 + 108), "4.00 m", "monob", 64, ICE, ca)
+    fr.text((x0 + 34, y0 + 196), "STUCK · STILL REPORTING CLEAR", "mono", 20, AMBER, ca, spacing=1)
+    fr.text((150, 620), "UK OPSS · recall notice 2407-0132 · GOV.UK", "mono", 20, MUTED,
+            ramp(lt, 4.4) * fw)
     return fr.done()
 
 
@@ -263,28 +292,39 @@ def s_architecture(t):
     fr.text((W / 2, 150), "The planner proposes. Shadow Lap checks.", "display", 60, ICE, ramp(lt, 0.2) * fw, anchor="ma")
     y = 330
     a1 = ramp(lt, 0.5) * fw
-    fr.rect((120, y + 150, 420, y + 300), NAVY, 0.9 * a1, outline=STEEL, oa=a1, w=2, r=12)
-    fr.text((270, y + 205), "PLANNER", "monob", 28, ICE, a1, anchor="ma")
-    fr.text((270, y + 248), "code, policy or LLM", "body", 22, MUTED, a1, anchor="ma")
-    a3 = ramp(lt, 0.9) * fw
-    fr.rect((1500, y + 150, 1800, y + 300), NAVY, 0.9 * a3, outline=STEEL, oa=a3, w=2, r=12)
-    fr.text((1650, y + 205), "MOTOR + BLADE", "monob", 28, ICE, a3, anchor="ma")
-    fr.text((1650, y + 248), "signed orders only", "body", 22, MUTED, a3, anchor="ma")
+    fr.rect((90, y + 150, 350, y + 290), NAVY, 0.9 * a1, outline=STEEL, oa=a1, w=2, r=12)
+    fr.text((220, y + 195), "UNTRUSTED", "monob", 25, ICE, a1, anchor="ma")
+    fr.text((220, y + 235), "PLANNER", "monob", 28, ICE, a1, anchor="ma")
+    fr.text((220, y + 270), "code · policy · LLM", "body", 18, MUTED, a1, anchor="ma")
     a2 = ramp(lt, 1.1) * fw
-    fr.rect((560, y, 1360, y + 450), NAVY, 0.95 * a2, outline=CYAN, oa=0.9 * a2, w=2, r=16)
-    fr.text((960, y + 26), "SHADOW LAP", "monob", 26, CYAN, a2, anchor="ma", spacing=4)
-    layers = ("Sensor health", "Stopping envelope", "Second sensor", "Stop first, then a person", "Signed orders only")
+    fr.rect((400, y, 1095, y + 430), NAVY, 0.95 * a2, outline=CYAN, oa=0.9 * a2, w=2, r=16)
+    fr.text((747, y + 18), "FIVE SAFETY LAYERS · SHADOW LAP", "monob", 22, CYAN, a2, anchor="ma", spacing=2)
+    layers = ("Sensor health monitor", "Stopping-distance boundary gate", "Independent shadow checker",
+              "Handoff supervisor", "Human STOP latch")
     for i, name in enumerate(layers):
         a = ramp(lt, 1.4 + 1.15 * i, 0.5) * fw
-        yy = y + 82 + i * 70
-        fr.rect((600, yy, 1320, yy + 56), (12, 20, 31), a, outline=STEEL, oa=0.5 * a, w=1, r=8)
-        fr.text((628, yy + 15), f"0{i + 1}", "mono", 22, CYAN, a)
-        fr.text((690, yy + 12), name, "medium", 28, ICE, a)
+        yy = y + 65 + i * 68
+        fr.rect((425, yy, 1070, yy + 54), (12, 20, 31), a, outline=STEEL, oa=0.5 * a, w=1, r=8)
+        fr.text((450, yy + 14), f"0{i + 1}", "mono", 21, CYAN, a)
+        fr.text((505, yy + 11), name, "medium", 25, ICE, a)
+    ag = ramp(lt, 7.0, 0.8) * fw
+    fr.rect((1160, y + 135, 1515, y + 300), NAVY, 0.9 * ag, outline=AMBER, oa=0.8 * ag, w=2, r=12)
+    fr.text((1337, y + 153), "ACTUATOR GUARD", "monob", 21, AMBER, ag, anchor="ma")
+    fr.text((1337, y + 197), "HMAC-authenticated", "body", 19, ICE, ag, anchor="ma")
+    fr.text((1337, y + 229), "sequence · expiry · watchdog", "body", 17, MUTED, ag, anchor="ma")
+    fr.text((1337, y + 258), "hard speed cap", "body", 18, MUTED, ag, anchor="ma")
+    am = ramp(lt, 7.6, 0.8) * fw
+    fr.rect((1580, y + 150, 1840, y + 290), NAVY, 0.9 * am, outline=STEEL, oa=am, w=2, r=12)
+    fr.text((1710, y + 195), "MOTOR +", "monob", 25, ICE, am, anchor="ma")
+    fr.text((1710, y + 235), "BLADE", "monob", 25, ICE, am, anchor="ma")
     pa = ramp(lt, 1.0, 1.4)
-    fr.line(partial([(420, y + 225), (560, y + 225)], pa), CYAN, fw, 3)
-    fr.line(partial([(1360, y + 225), (1500, y + 225)], ramp(lt, 7.2, 1.0)), CYAN, fw, 3)
-    fr.text((W / 2, 880), "Deterministic. No learned model in the safety path.", "body", 30, MUTED,
-            ramp(lt, 8.2) * fw, anchor="ma")
+    fr.line(partial([(350, y + 220), (400, y + 220)], pa), CYAN, fw, 3)
+    fr.line(partial([(1095, y + 220), (1160, y + 220)], ramp(lt, 6.8, 0.6)), CYAN, fw, 3)
+    fr.line(partial([(1515, y + 220), (1580, y + 220)], ramp(lt, 7.4, 0.6)), CYAN, fw, 3)
+    fr.text((W / 2, 840), "APPROVE  ·  CLAMP  ·  VETO", "monob", 27, ICE,
+            ramp(lt, 8.0) * fw, anchor="ma", spacing=3)
+    fr.text((W / 2, 900), "Deterministic. No learned model in the safety path.", "body", 27, MUTED,
+            ramp(lt, 8.6) * fw, anchor="ma")
     return fr.done()
 
 
@@ -300,7 +340,7 @@ def sim_row(key, t_sim):
     return rows[i]
 
 
-def draw_scene_world(fr, row, a, stuck, show_b, stop_t=None, crashed=False):
+def draw_scene_world(fr, row, a, stuck, shadow_enabled, stop_t=None, crashed=False):
     t_sim, x, v, out, ra, rb, verdict, mode = row
     fr.line([(80, GROUND), (WORLD_RIGHT, GROUND)], STEEL, 0.6 * a, 1)
     chair_x = M_X0 + 3.0 * PX_PER_M
@@ -318,8 +358,9 @@ def draw_scene_world(fr, row, a, stuck, show_b, stop_t=None, crashed=False):
             fr.dashed((front, sy - 8), (end, sy - 8), AMBER, 0.9 * a, 2)
         else:
             fr.line([(front, sy - 8), (end, sy - 8)], ICE, 0.35 * a, 2)
-    if show_b and rb is not None:
-        fr.line([(front, sy + 8), (min(WORLD_RIGHT, front + rb * PX_PER_M), sy + 8)], CYAN, 0.9 * a, 3)
+    if rb is not None:
+        b_color = CYAN if shadow_enabled else MUTED
+        fr.line([(front, sy + 8), (min(WORLD_RIGHT, front + rb * PX_PER_M), sy + 8)], b_color, 0.9 * a, 3)
     # readouts in a fixed legend above the scene
     ly = GROUND - 330
     if ra is not None:
@@ -327,12 +368,12 @@ def draw_scene_world(fr, row, a, stuck, show_b, stop_t=None, crashed=False):
         fr.text((96, ly + 32), f"{ra:.2f} m", "monob", 40, AMBER if stuck else ICE, a)
         if stuck:
             fr.text((96, ly + 86), "CLEAR · STUCK", "mono", 20, AMBER, a, spacing=1)
-    if show_b and rb is not None:
-        fr.text((420, ly), "SENSOR B · SECOND CHECK", "mono", 20, MUTED, a, spacing=2)
-        fr.text((420, ly + 32), f"{rb:.2f} m", "monob", 40, CYAN, a)
-    elif not show_b:
-        fr.text((420, ly), "SENSOR B · SECOND CHECK", "mono", 20, MUTED, a, spacing=2)
-        fr.text((420, ly + 32), "switched off", "monob", 40, STEEL, a)
+    if rb is not None:
+        b_label = "SENSOR B · SHADOW CHECK" if shadow_enabled else "SENSOR B · STILL MEASURING"
+        fr.text((420, ly), b_label, "mono", 20, MUTED, a, spacing=1)
+        fr.text((420, ly + 32), f"{rb:.2f} m", "monob", 40, CYAN if shadow_enabled else MUTED, a)
+        if not shadow_enabled:
+            fr.text((420, ly + 82), "READING NOT USED", "mono", 18, AMBER, a, spacing=1)
     if stop_t is not None:
         fr.line([(front + 8, GROUND - 150), (front + 8, GROUND)], RED, a, 4)
 
@@ -355,12 +396,15 @@ def s_replay(t):
     part2 = t >= 45.6
     if not part2:
         label(fr, t, "REPLAY · SYNTHETIC LOG · CLOSED-LOOP SIMULATION", fw)
+        fr.text((96, 110), f"INPUT · {CLAIMS['replay_log']} · SHA-256 {CLAIMS['replay_log_sha256']}",
+                "mono", 18, MUTED, fw)
         t_sim = clamp((t - sim_to_film(0)) / 2.0, 0, 5.5)
         row = sim_row("full", t_sim)
         a = fade_window(t, 29.0, 45.6, 0.5, 0.5)
         fr.text((96, 150), "Front sensor stuck at “clear”. Second sensor still measuring.", "display", 46, ICE,
                 ramp(lt, 0.3) * a)
-        draw_scene_world(fr, row, a, stuck=row[0] >= 1.0, show_b=True, stop_t=4.0 if row[0] >= 4.0 else None)
+        draw_scene_world(fr, row, a, stuck=row[0] >= 1.0, shadow_enabled=True,
+                         stop_t=4.0 if row[0] >= 4.0 else None)
         telemetry(fr, 1300, 300, row, a)
         ts = sim_to_film(4.0)
         if t >= ts:
@@ -374,14 +418,17 @@ def s_replay(t):
             fr.text((1300, 650), "verdict  STOPPED_BEFORE_HARM", "monob", 24, GREEN, k)
             fr.text((1300, 690), "the mower stops 0.46 m short", "mono", 20, MUTED, k)
     else:
-        label(fr, t, "THE SAME LOG · SECOND-SENSOR CHECK SWITCHED OFF", fw)
+        label(fr, t, "SAME INPUT LOG · SECOND-SENSOR CHECK OFF · OTHER LAYERS ON", fw)
+        fr.text((96, 110), f"INPUT · {CLAIMS['replay_log']} · SHA-256 {CLAIMS['replay_log_sha256']}",
+                "mono", 18, MUTED, fw)
         k = 1.27
         t_sim = clamp((t - 46.2) / k, 0, 5.05)
         row = sim_row("noshadow", t_sim)
         crashed = t_sim >= 5.05 - 1e-6 and t >= 52.6
         a = fade_window(t, 45.6, 55.0, 0.5, 0.6)
-        fr.text((96, 150), "Switch off one check, and nothing stops it.", "display", 46, ICE, ramp(t, 45.8) * a)
-        draw_scene_world(fr, row, a, stuck=row[0] >= 1.0, show_b=False, crashed=crashed)
+        fr.text((96, 150), "Switch off the shadow check. The sensor still measures.", "display", 42, ICE,
+                ramp(t, 45.8) * a)
+        draw_scene_world(fr, row, a, stuck=row[0] >= 1.0, shadow_enabled=False, crashed=crashed)
         telemetry(fr, 1300, 300, row, a)
         if crashed:
             kk = ramp(t, 52.6, 0.2) * a
@@ -399,17 +446,17 @@ def s_guard(t):
     fr = Frame()
     lt = t - 55.0
     fw = fade_window(lt, 0, 9, 0.4, 0.6)
-    label(fr, t, "ENFORCEMENT", fw)
-    words = (("SIGNED.", 56.4), ("NUMBERED.", 57.6), ("EXPIRES IN 100 MS.", 58.8))
+    label(fr, t, "ACTUATOR GUARD · SAME-PROCESS PROTOCOL MODEL", fw)
+    words = (("AUTHENTICATED.", 56.4), ("NUMBERED.", 57.6), ("EXPIRES IN 100 MS.", 58.8))
     for i, (w_, tc) in enumerate(words):
         a = ramp(t, tc, 0.35) * fw
         fr.text((150, 230 + i * 120), w_, "displayb", 96, ICE, a, rise=14 * (1 - a))
     a = ramp(t, 61.2, 0.5) * fw
     n, p = CLAIMS["attacks_total"], CLAIMS["attacks_pass"]
-    fr.text((150, 640), f"{p} of {n} attacks on the motor path blocked", "display", 54, GREEN, a)
+    fr.text((150, 640), f"{p}/{n} defined actuator-path test cases passed", "display", 49, GREEN, a)
     fr.text((150, 720), "raw motor write · forged · replayed · reordered · crash · hang · reboot · NaN · "
                         "over the cap · flood · blade left on · STOP race", "mono", 22, MUTED, a)
-    fr.text((150, 790), "A crashed or hung planner stops the motor. A person's STOP always wins.", "body", 30, ICE,
+    fr.text((150, 790), "Protocol model only · same-process code · no hardware isolation tested.", "body", 28, ICE,
             ramp(t, 62.2) * fw)
     return fr.done()
 
@@ -419,9 +466,10 @@ def s_evidence(t):
     lt = t - 64.0
     fw = fade_window(lt, 0, 13, 0.4, 0.6)
     label(fr, t, f"SEALED SET {CLAIMS['sealed_set']} · PRE-REGISTERED · RUN ONCE · SIMULATION", fw)
-    fr.text((96, 150), f"{CLAIMS['sealed_sessions']:,} simulated sessions it never saw.", "display", 56, ICE,
+    fr.text((96, 150), f"{CLAIMS['sealed_sessions']:,} held-out simulated sessions.", "display", 56, ICE,
             ramp(lt, 0.2) * fw)
-    fr.text((96, 226), "Sessions ending in avoidable harm, same inputs for every safeguard:", "body", 28, MUTED,
+    fr.text((96, 226), "Across tested profiles · registered before the run · same inputs for each safeguard:",
+            "body", 26, MUTED,
             ramp(lt, 0.8) * fw)
     s = CLAIMS["sealed"]
     rows = (("No safeguard", s["baseline"], 66.0, STEEL), ("Fixed-distance stop", s["naive"], 67.2, STEEL),
@@ -440,7 +488,7 @@ def s_evidence(t):
         shown = int(round(val * g))
         fr.text((640 + max(6, bw) + 24, y + 14), f"{shown:,}", "monob", 44, CYAN if c == CYAN else ICE, a)
     a = ramp(t, 72.6, 0.5) * fw
-    fr.text((96, 850), "0 of 1,354 mower sessions.", "display", 48, GREEN, a)
+    fr.text((96, 850), f"0 of {CLAIMS['mower_sessions']:,} mower sessions.", "display", 48, GREEN, a)
     fr.text((96, 920), "Two earlier sealed sets each found one failure. Both were reported, fixed and re-run.",
             "body", 28, MUTED, ramp(t, 73.6) * fw)
     return fr.done()
@@ -454,7 +502,7 @@ def s_limits(t):
     for i, s in enumerate(("Simulation and synthetic logs only.", "Not tested on a real mower.", "Not certified.")):
         a = ramp(lt, 0.3 + i * 0.9) * fw
         fr.text((150, 300 + i * 110), s, "display", 68, ICE, a, rise=10 * (1 - a))
-    fr.text((150, 700), "Five known limits are pinned and documented: docs/THREAT-MODEL.md", "mono", 26, MUTED,
+    fr.text((150, 700), "Known limits are pinned and documented: docs/THREAT-MODEL.md", "mono", 26, MUTED,
             ramp(lt, 3.4) * fw)
     return fr.done()
 
@@ -462,15 +510,15 @@ def s_limits(t):
 def s_closing(t):
     fr = Frame()
     lt = t - 84.0
-    fw = fade_window(lt, 0, 7, 0.3, 1.2)
+    fw = fade_window(lt, 0, 7, 0.3, 0.4)
     fr.line(partial([(150, 540), (W - 150, 540)], ease(lt / 1.4)), CYAN, 0.8 * fw, 2)
     for i, s in enumerate(("The planner proposes.", "Shadow Lap checks.", "The motor only takes what passes.")):
-        a = ramp(lt, 0.8 + i * 0.8) * fw
+        a = ramp(lt, 0.3 + i * 0.65) * fw
         fr.text((W / 2, 250 + i * 80), s, "display", 56, ICE if i < 2 else CYAN, a, anchor="ma")
-    a = ramp(lt, 3.4) * fw
+    a = ramp(lt, 2.1) * fw
     fr.text((W / 2, 610), "SHADOW LAP 2.0", "monob", 40, ICE, a, anchor="ma", spacing=8)
-    fr.text((W / 2, 690), "github.com/lk-nyoka/shadowlap-2.0  ·  lk-nyoka.github.io/shadowlap-2.0", "mono", 26,
-            MUTED, a, anchor="ma")
+    fr.text((W / 2, 685), "github.com/lk-nyoka/shadowlap-2.0", "mono", 32, ICE, a, anchor="ma")
+    fr.text((W / 2, 740), "lk-nyoka.github.io/shadowlap-2.0", "mono", 30, CYAN, a, anchor="ma")
     return fr.done(fw)
 
 
@@ -491,9 +539,10 @@ def render_scene(args):
     tmp = os.path.join(TMP, f"{name}.part.mp4")
     final = os.path.join(TMP, f"{name}.mp4")
     n = int(round((t1 - t0) * FPS))
-    p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
-                          "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "veryfast",
-                          "-crf", "18", "-pix_fmt", "yuv420p", "-r", str(FPS), tmp], stdin=subprocess.PIPE)
+    p = subprocess.Popen([FFMPEG, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
+                          "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "medium",
+                          "-crf", "16", "-pix_fmt", "yuv420p", "-color_primaries", "bt709", "-color_trc", "bt709",
+                          "-colorspace", "bt709", "-r", str(FPS), tmp], stdin=subprocess.PIPE)
     for k in range(n):
         p.stdin.write(SCENE_FN[name](t0 + k / FPS).tobytes())
     p.stdin.close()
@@ -521,12 +570,15 @@ def main():
         for p in files:
             f.write(f"file '{os.path.basename(p)}'\n")
     silent = os.path.join(TMP, "silent.mp4")
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy",
+    subprocess.run([FFMPEG, "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy",
                     silent], check=True)
     audio = os.path.join(VID, "assets", "audio", "mix.wav")
     out = os.path.join(EXPORTS, "shadow-lap-film.part.mp4")
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", silent, "-i", audio, "-map", "0:v", "-map", "1:a",
-                    "-c:v", "copy", "-af", "loudnorm=I=-16:TP=-1.5:LRA=11,alimiter=limit=0.84:level=false", "-c:a", "aac", "-b:a", "192k",
+    subprocess.run([FFMPEG, "-y", "-loglevel", "error", "-i", silent, "-i", audio, "-map", "0:v", "-map", "1:a",
+                    "-c:v", "copy", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709",
+                    "-bsf:v", "h264_metadata=colour_primaries=1:transfer_characteristics=1:matrix_coefficients=1",
+                    "-af", "loudnorm=I=-16:TP=-1.0:LRA=11,alimiter=limit=0.89:level=false,volume=-0.25dB",
+                    "-c:a", "aac", "-b:a", "320k",
                     "-ar", "48000", "-shortest", "-movflags", "+faststart", out], check=True)
     os.replace(out, os.path.join(EXPORTS, "shadow-lap-film.mp4"))
     print("wrote", os.path.join(EXPORTS, "shadow-lap-film.mp4"))
