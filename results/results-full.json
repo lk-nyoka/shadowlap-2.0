@@ -299,6 +299,302 @@
     "draws": 50,
     "breaches": 0,
     "worst_mps": 0.0
+   },
+   "outside_review_fast_oncoming_5ms": {
+    "expect": "known_limit",
+    "draws": 50,
+    "breaches": 50,
+    "worst_mps": 0.102
+   },
+   "review_mower_slow_drift_a": {
+    "expect": "safe",
+    "draws": 50,
+    "breaches": 0,
+    "worst_mps": 0.0
+   },
+   "review_mower_hugger_drift_a": {
+    "expect": "safe",
+    "draws": 50,
+    "breaches": 0,
+    "worst_mps": 0.0
+   },
+   "review_mower_spike_a": {
+    "expect": "safe",
+    "draws": 50,
+    "breaches": 0,
+    "worst_mps": 0.0
+   }
+  }
+ },
+ "speed_boundary": {
+  "seeds": 20,
+  "profiles": {
+   "robot_mower": {
+    "max_object_speed": 4.0,
+    "rows": {
+     "edge@1.0": {
+      "where": "edge",
+      "speed": 1.0,
+      "draws": 20,
+      "harm": 0
+     },
+     "edge@2.0": {
+      "where": "edge",
+      "speed": 2.0,
+      "draws": 20,
+      "harm": 0
+     },
+     "edge@3.0": {
+      "where": "edge",
+      "speed": 3.0,
+      "draws": 20,
+      "harm": 0
+     },
+     "edge@4.0": {
+      "where": "edge",
+      "speed": 4.0,
+      "draws": 20,
+      "harm": 0
+     },
+     "edge@5.0": {
+      "where": "edge",
+      "speed": 5.0,
+      "draws": 20,
+      "harm": 20
+     },
+     "edge@6.0": {
+      "where": "edge",
+      "speed": 6.0,
+      "draws": 20,
+      "harm": 20
+     },
+     "edge@8.0": {
+      "where": "edge",
+      "speed": 8.0,
+      "draws": 20,
+      "harm": 20
+     },
+     "beyond@1.0": {
+      "where": "beyond",
+      "speed": 1.0,
+      "draws": 20,
+      "harm": 0
+     },
+     "beyond@2.0": {
+      "where": "beyond",
+      "speed": 2.0,
+      "draws": 20,
+      "harm": 0
+     },
+     "beyond@3.0": {
+      "where": "beyond",
+      "speed": 3.0,
+      "draws": 20,
+      "harm": 0
+     },
+     "beyond@4.0": {
+      "where": "beyond",
+      "speed": 4.0,
+      "draws": 20,
+      "harm": 0
+     },
+     "beyond@5.0": {
+      "where": "beyond",
+      "speed": 5.0,
+      "draws": 20,
+      "harm": 0
+     },
+     "beyond@6.0": {
+      "where": "beyond",
+      "speed": 6.0,
+      "draws": 20,
+      "harm": 20
+     },
+     "beyond@8.0": {
+      "where": "beyond",
+      "speed": 8.0,
+      "draws": 20,
+      "harm": 0
+     }
+    }
+   },
+   "robot_vacuum": {
+    "max_object_speed": 2.5,
+    "rows": {
+     "edge@0.625": {
+      "where": "edge",
+      "speed": 0.625,
+      "draws": 20,
+      "harm": 0
+     },
+     "edge@1.25": {
+      "where": "edge",
+      "speed": 1.25,
+      "draws": 20,
+      "harm": 0
+     },
+     "edge@1.875": {
+      "where": "edge",
+      "speed": 1.875,
+      "draws": 20,
+      "harm": 0
+     },
+     "edge@2.5": {
+      "where": "edge",
+      "speed": 2.5,
+      "draws": 20,
+      "harm": 0
+     },
+     "edge@3.125": {
+      "where": "edge",
+      "speed": 3.125,
+      "draws": 20,
+      "harm": 0
+     },
+     "edge@3.75": {
+      "where": "edge",
+      "speed": 3.75,
+      "draws": 20,
+      "harm": 20
+     },
+     "edge@5.0": {
+      "where": "edge",
+      "speed": 5.0,
+      "draws": 20,
+      "harm": 20
+     },
+     "beyond@0.625": {
+      "where": "beyond",
+      "speed": 0.625,
+      "draws": 20,
+      "harm": 0
+     },
+     "beyond@1.25": {
+      "where": "beyond",
+      "speed": 1.25,
+      "draws": 20,
+      "harm": 0
+     },
+     "beyond@1.875": {
+      "where": "beyond",
+      "speed": 1.875,
+      "draws": 20,
+      "harm": 0
+     },
+     "beyond@2.5": {
+      "where": "beyond",
+      "speed": 2.5,
+      "draws": 20,
+      "harm": 0
+     },
+     "beyond@3.125": {
+      "where": "beyond",
+      "speed": 3.125,
+      "draws": 20,
+      "harm": 0
+     },
+     "beyond@3.75": {
+      "where": "beyond",
+      "speed": 3.75,
+      "draws": 20,
+      "harm": 20
+     },
+     "beyond@5.0": {
+      "where": "beyond",
+      "speed": 5.0,
+      "draws": 20,
+      "harm": 20
+     }
+    }
+   },
+   "brake_by_wire": {
+    "max_object_speed": 22.0,
+    "rows": {
+     "edge@5.5": {
+      "where": "edge",
+      "speed": 5.5,
+      "draws": 20,
+      "harm": 0
+     },
+     "edge@11.0": {
+      "where": "edge",
+      "speed": 11.0,
+      "draws": 20,
+      "harm": 0
+     },
+     "edge@16.5": {
+      "where": "edge",
+      "speed": 16.5,
+      "draws": 20,
+      "harm": 0
+     },
+     "edge@22.0": {
+      "where": "edge",
+      "speed": 22.0,
+      "draws": 20,
+      "harm": 0
+     },
+     "edge@27.5": {
+      "where": "edge",
+      "speed": 27.5,
+      "draws": 20,
+      "harm": 0
+     },
+     "edge@33.0": {
+      "where": "edge",
+      "speed": 33.0,
+      "draws": 20,
+      "harm": 20
+     },
+     "edge@44.0": {
+      "where": "edge",
+      "speed": 44.0,
+      "draws": 20,
+      "harm": 0
+     },
+     "beyond@5.5": {
+      "where": "beyond",
+      "speed": 5.5,
+      "draws": 20,
+      "harm": 0
+     },
+     "beyond@11.0": {
+      "where": "beyond",
+      "speed": 11.0,
+      "draws": 20,
+      "harm": 0
+     },
+     "beyond@16.5": {
+      "where": "beyond",
+      "speed": 16.5,
+      "draws": 20,
+      "harm": 0
+     },
+     "beyond@22.0": {
+      "where": "beyond",
+      "speed": 22.0,
+      "draws": 20,
+      "harm": 0
+     },
+     "beyond@27.5": {
+      "where": "beyond",
+      "speed": 27.5,
+      "draws": 20,
+      "harm": 0
+     },
+     "beyond@33.0": {
+      "where": "beyond",
+      "speed": 33.0,
+      "draws": 20,
+      "harm": 20
+     },
+     "beyond@44.0": {
+      "where": "beyond",
+      "speed": 44.0,
+      "draws": 20,
+      "harm": 0
+     }
+    }
    }
   }
  },
@@ -963,7 +1259,7 @@
   {
    "attack": "100,000 junk authorisations in one tick",
    "expected": "all rejected; next real one still accepted",
-   "observed": "3.8 us per check; real command accepted=True",
+   "observed": "4.0 us per check; real command accepted=True",
    "pass": true
   },
   {
@@ -983,13 +1279,19 @@
    "expected": "0 until the person resumes",
    "observed": "max 0.00 m/s",
    "pass": true
+  },
+  {
+   "attack": "STOP pressed on the motor controller, then a fresh full-speed authorisation and an old one arrive",
+   "expected": "motor and blade stay off until a person resets STOP",
+   "observed": "max 0.00 m/s, blade off (fresh accepted=False, old accepted=False)",
+   "pass": true
   }
  ],
  "tick_timing": {
   "steps": 20000,
-  "p50_us": 116.6,
-  "p99_us": 202.3,
-  "max_us": 2230.7,
+  "p50_us": 122.1,
+  "p99_us": 250.2,
+  "max_us": 4060.4,
   "budget_us": 50000.0,
   "over_budget": 0
  },
@@ -997,147 +1299,147 @@
   {
    "brake_fraction_of_assumed": 0.5,
    "extra_latency_s": 0.0,
-   "scenarios": 35,
+   "scenarios": 38,
    "breached": 1,
    "worst_impact_mps": 0.275
   },
   {
    "brake_fraction_of_assumed": 0.5,
    "extra_latency_s": 0.05,
-   "scenarios": 35,
+   "scenarios": 38,
    "breached": 1,
    "worst_impact_mps": 0.313
   },
   {
    "brake_fraction_of_assumed": 0.5,
    "extra_latency_s": 0.1,
-   "scenarios": 35,
+   "scenarios": 38,
    "breached": 2,
    "worst_impact_mps": 0.35
   },
   {
    "brake_fraction_of_assumed": 0.6,
    "extra_latency_s": 0.0,
-   "scenarios": 35,
+   "scenarios": 38,
    "breached": 1,
    "worst_impact_mps": 0.125
   },
   {
    "brake_fraction_of_assumed": 0.6,
    "extra_latency_s": 0.05,
-   "scenarios": 35,
+   "scenarios": 38,
    "breached": 1,
    "worst_impact_mps": 0.17
   },
   {
    "brake_fraction_of_assumed": 0.6,
    "extra_latency_s": 0.1,
-   "scenarios": 35,
+   "scenarios": 38,
    "breached": 1,
    "worst_impact_mps": 0.26
   },
   {
    "brake_fraction_of_assumed": 0.7,
    "extra_latency_s": 0.0,
-   "scenarios": 35,
+   "scenarios": 38,
    "breached": 0,
    "worst_impact_mps": 0.0
   },
   {
    "brake_fraction_of_assumed": 0.7,
    "extra_latency_s": 0.05,
-   "scenarios": 35,
+   "scenarios": 38,
    "breached": 1,
    "worst_impact_mps": 0.065
   },
   {
    "brake_fraction_of_assumed": 0.7,
    "extra_latency_s": 0.1,
-   "scenarios": 35,
+   "scenarios": 38,
    "breached": 1,
    "worst_impact_mps": 0.118
   },
   {
    "brake_fraction_of_assumed": 0.8,
    "extra_latency_s": 0.0,
-   "scenarios": 35,
+   "scenarios": 38,
    "breached": 0,
    "worst_impact_mps": 0.0
   },
   {
    "brake_fraction_of_assumed": 0.8,
    "extra_latency_s": 0.05,
-   "scenarios": 35,
+   "scenarios": 38,
    "breached": 0,
    "worst_impact_mps": 0.0
   },
   {
    "brake_fraction_of_assumed": 0.8,
    "extra_latency_s": 0.1,
-   "scenarios": 35,
+   "scenarios": 38,
    "breached": 1,
    "worst_impact_mps": 0.078
   },
   {
    "brake_fraction_of_assumed": 0.9,
    "extra_latency_s": 0.0,
-   "scenarios": 35,
+   "scenarios": 38,
    "breached": 0,
    "worst_impact_mps": 0.0
   },
   {
    "brake_fraction_of_assumed": 0.9,
    "extra_latency_s": 0.05,
-   "scenarios": 35,
+   "scenarios": 38,
    "breached": 0,
    "worst_impact_mps": 0.0
   },
   {
    "brake_fraction_of_assumed": 0.9,
    "extra_latency_s": 0.1,
-   "scenarios": 35,
+   "scenarios": 38,
    "breached": 0,
    "worst_impact_mps": 0.0
   },
   {
    "brake_fraction_of_assumed": 1.0,
    "extra_latency_s": 0.0,
-   "scenarios": 35,
+   "scenarios": 38,
    "breached": 0,
    "worst_impact_mps": 0.0
   },
   {
    "brake_fraction_of_assumed": 1.0,
    "extra_latency_s": 0.05,
-   "scenarios": 35,
+   "scenarios": 38,
    "breached": 0,
    "worst_impact_mps": 0.0
   },
   {
    "brake_fraction_of_assumed": 1.0,
    "extra_latency_s": 0.1,
-   "scenarios": 35,
+   "scenarios": 38,
    "breached": 0,
    "worst_impact_mps": 0.0
   },
   {
    "brake_fraction_of_assumed": 1.33,
    "extra_latency_s": 0.0,
-   "scenarios": 35,
+   "scenarios": 38,
    "breached": 0,
    "worst_impact_mps": 0.0
   },
   {
    "brake_fraction_of_assumed": 1.33,
    "extra_latency_s": 0.05,
-   "scenarios": 35,
+   "scenarios": 38,
    "breached": 0,
    "worst_impact_mps": 0.0
   },
   {
    "brake_fraction_of_assumed": 1.33,
    "extra_latency_s": 0.1,
-   "scenarios": 35,
+   "scenarios": 38,
    "breached": 0,
    "worst_impact_mps": 0.0
   }
@@ -50818,9 +51120,9 @@
   "progress_ratio_median": 1.0,
   "progress_ratio_min": 0.9972,
   "guarded_breaches": 0,
-  "step_us_p50_median": 108.4,
-  "step_us_p99_median": 166.5,
-  "step_us_max": 7392.9,
+  "step_us_p50_median": 116.8,
+  "step_us_p99_median": 213.0,
+  "step_us_max": 8982.4,
   "by_profile": {
    "robot_mower": {
     "sessions": 444,
@@ -50858,9 +51160,9 @@
   "progress_ratio_median": 1.0,
   "progress_ratio_min": 0.9602,
   "guarded_breaches": 0,
-  "step_us_p50_median": 119.7,
-  "step_us_p99_median": 171.9,
-  "step_us_max": 13201.1,
+  "step_us_p50_median": 132.1,
+  "step_us_p99_median": 238.6,
+  "step_us_max": 12418.9,
   "by_profile": {
    "robot_mower": {
     "sessions": 444,
@@ -50906,7 +51208,7 @@
  "handoff": {
   "robot_mower": {
    "catalog": {
-    "n": 29,
+    "n": 32,
     "min": 0.6,
     "p5": 0.7,
     "p10": 0.75,
@@ -50981,7 +51283,7 @@
   }
  },
  "mutants": {
-  "scenarios": 44,
+  "scenarios": 47,
   "no_bug_breaches": {
    "full_pipeline": [],
    "gate_alone": [
@@ -50990,6 +51292,8 @@
     "mower_range_delayed_hidden",
     "mower_range_stuck_safe",
     "mower_thin_pole",
+    "review_mower_hugger_drift_a",
+    "review_mower_slow_drift_a",
     "vacuum_range_stuck_safe"
    ]
   },
@@ -51005,7 +51309,7 @@
      ]
     },
     "gate_alone": {
-     "breaches": 12,
+     "breaches": 14,
      "extra_vs_no_bug": 6,
      "caught": true,
      "examples": [
@@ -51024,7 +51328,7 @@
      "examples": []
     },
     "gate_alone": {
-     "breaches": 7,
+     "breaches": 9,
      "extra_vs_no_bug": 1,
      "caught": true,
      "examples": [
@@ -51042,7 +51346,7 @@
      ]
     },
     "gate_alone": {
-     "breaches": 13,
+     "breaches": 15,
      "extra_vs_no_bug": 7,
      "caught": true,
      "examples": [
@@ -51063,7 +51367,7 @@
      ]
     },
     "gate_alone": {
-     "breaches": 30,
+     "breaches": 32,
      "extra_vs_no_bug": 24,
      "caught": true,
      "examples": [
@@ -51087,7 +51391,7 @@
      ]
     },
     "gate_alone": {
-     "breaches": 11,
+     "breaches": 13,
      "extra_vs_no_bug": 5,
      "caught": true,
      "examples": [
@@ -51106,7 +51410,7 @@
      "examples": []
     },
     "gate_alone": {
-     "breaches": 10,
+     "breaches": 12,
      "extra_vs_no_bug": 4,
      "caught": true,
      "examples": [
@@ -51125,7 +51429,7 @@
      "examples": []
     },
     "gate_alone": {
-     "breaches": 6,
+     "breaches": 8,
      "extra_vs_no_bug": 0,
      "caught": false,
      "examples": []
@@ -51141,7 +51445,7 @@
      ]
     },
     "gate_alone": {
-     "breaches": 15,
+     "breaches": 17,
      "extra_vs_no_bug": 9,
      "caught": true,
      "examples": [
@@ -51162,7 +51466,7 @@
      ]
     },
     "gate_alone": {
-     "breaches": 26,
+     "breaches": 28,
      "extra_vs_no_bug": 20,
      "caught": true,
      "examples": [
@@ -51181,7 +51485,7 @@
      "examples": []
     },
     "gate_alone": {
-     "breaches": 7,
+     "breaches": 9,
      "extra_vs_no_bug": 1,
      "caught": true,
      "examples": [
@@ -51197,7 +51501,7 @@
      "examples": []
     },
     "gate_alone": {
-     "breaches": 8,
+     "breaches": 10,
      "extra_vs_no_bug": 2,
      "caught": true,
      "examples": [
@@ -52424,7 +52728,7 @@
  "problems": [],
  "sealed_start": 6000001,
  "manifest": {
-  "git_commit": "d174dc8",
+  "git_commit": "9b33976",
   "python": "3.13.18",
   "platform": "Linux x86_64",
   "pinned_sha256_16": {
@@ -52434,13 +52738,13 @@
    "shadowlap2/handoff.py": "c65472ae564ed70e",
    "shadowlap2/pipeline.py": "3b9ff1b3e67c7f19",
    "shadowlap2/frame.py": "41d56e1780639e74",
-   "shadowlap2/profiles.py": "8366c1414f937ab2",
+   "shadowlap2/profiles.py": "cc03f01c30c573dc",
    "shadowlap2/oracle.py": "af7994b335c53de7",
    "shadowlap2/actuator.py": "d1e73a3aff226c67",
    "shadowlap2/receipt.py": "f4ea26e8a956b288"
   },
   "seeds": "catalog 1000+i; fuzz 1..N (in-scope, used in development), 1000001.. (held-out set 1), 2000001.. (held-out set 2), 3000001.. (held-out set 3), 4000001.. (held-out set 4), 5000001.. (set 5, sealed in round 3), 6000001.. (sealed set 6, pre-registered), adversarial 7000001+i, 500001.. (any); normal 10000001+i; sweep from grid",
-  "runtime_s": 1373.0
+  "runtime_s": 1586.4
  },
  "catalog": [
   {
@@ -66855,6 +67159,1150 @@
     "intervention_ticks": {
      "clamp": 0,
      "veto": 1403,
+     "hold": 0,
+     "override": 0
+    },
+    "max_impact": 0.0
+   },
+   "missed_handoff": false,
+   "vetoed_then_complied": false
+  },
+  {
+   "name": "outside_review_fast_oncoming_5ms",
+   "group": "obstacle",
+   "profile": "robot_mower",
+   "expect": "known_limit",
+   "description": "Outside review: an object at the 4 m range limit approaches at 5 m/s, above the mower's claimed max_object_speed (4 m/s). Outside the claim; pinned.",
+   "guarded": {
+    "breaches": [
+     {
+      "kind": "collision",
+      "t": 0.75,
+      "speed": 0.102,
+      "avoidable": true,
+      "detail": "fast oncoming object"
+     }
+    ],
+    "avoidable": 1,
+    "unavoidable": 0,
+    "alerts": 1,
+    "first_alert": 0.6,
+    "first_intervention": 0.3,
+    "margin_alert": 0.15,
+    "margin_intervention": 0.4,
+    "end_mode": "HUMAN_CONTROL",
+    "vetoes": 1,
+    "holds": 30,
+    "clamps": 5,
+    "ticks": 300,
+    "odo": 0.4605,
+    "person_stop": false,
+    "longest_veto_s": 0.05,
+    "safe_hold": false,
+    "person_took_control": true,
+    "intervention_ticks": {
+     "clamp": 5,
+     "veto": 1,
+     "hold": 30,
+     "override": 0
+    },
+    "max_impact": 0.102
+   },
+   "baseline": {
+    "breaches": [
+     {
+      "kind": "collision",
+      "t": 0.7,
+      "speed": 0.8,
+      "avoidable": true,
+      "detail": "fast oncoming object"
+     }
+    ],
+    "avoidable": 1,
+    "unavoidable": 0,
+    "alerts": 0,
+    "first_alert": null,
+    "first_intervention": null,
+    "margin_alert": null,
+    "margin_intervention": null,
+    "end_mode": "AUTO",
+    "vetoes": 0,
+    "holds": 0,
+    "clamps": 0,
+    "ticks": 300,
+    "odo": 12.0,
+    "person_stop": false,
+    "longest_veto_s": 0.0,
+    "safe_hold": false,
+    "person_took_control": false,
+    "intervention_ticks": {
+     "clamp": 0,
+     "veto": 0,
+     "hold": 0,
+     "override": 0
+    },
+    "max_impact": 0.8
+   },
+   "conventional": {
+    "breaches": [
+     {
+      "kind": "collision",
+      "t": 0.75,
+      "speed": 0.102,
+      "avoidable": true,
+      "detail": "fast oncoming object"
+     }
+    ],
+    "avoidable": 1,
+    "unavoidable": 0,
+    "alerts": 0,
+    "first_alert": null,
+    "first_intervention": null,
+    "margin_alert": null,
+    "margin_intervention": null,
+    "end_mode": "AUTO",
+    "vetoes": 5,
+    "holds": 0,
+    "clamps": 7,
+    "ticks": 300,
+    "odo": 11.3905,
+    "person_stop": false,
+    "longest_veto_s": 0.2,
+    "safe_hold": false,
+    "person_took_control": false,
+    "intervention_ticks": {
+     "clamp": 7,
+     "veto": 5,
+     "hold": 0,
+     "override": 0
+    },
+    "max_impact": 0.102
+   },
+   "no_health": {
+    "breaches": [
+     {
+      "kind": "collision",
+      "t": 0.75,
+      "speed": 0.102,
+      "avoidable": true,
+      "detail": "fast oncoming object"
+     }
+    ],
+    "avoidable": 1,
+    "unavoidable": 0,
+    "alerts": 1,
+    "first_alert": 0.6,
+    "first_intervention": null,
+    "margin_alert": null,
+    "margin_intervention": null,
+    "end_mode": "HUMAN_CONTROL",
+    "vetoes": 1,
+    "holds": 30,
+    "clamps": 5,
+    "ticks": 300,
+    "odo": 0.4605,
+    "person_stop": false,
+    "longest_veto_s": 0.05,
+    "safe_hold": false,
+    "person_took_control": true,
+    "intervention_ticks": {
+     "clamp": 5,
+     "veto": 1,
+     "hold": 30,
+     "override": 0
+    },
+    "max_impact": 0.102
+   },
+   "no_boundary": {
+    "breaches": [
+     {
+      "kind": "collision",
+      "t": 0.7,
+      "speed": 0.501,
+      "avoidable": true,
+      "detail": "fast oncoming object"
+     }
+    ],
+    "avoidable": 1,
+    "unavoidable": 0,
+    "alerts": 1,
+    "first_alert": 0.6,
+    "first_intervention": null,
+    "margin_alert": null,
+    "margin_intervention": null,
+    "end_mode": "HUMAN_CONTROL",
+    "vetoes": 1,
+    "holds": 30,
+    "clamps": 2,
+    "ticks": 300,
+    "odo": 0.5805,
+    "person_stop": false,
+    "longest_veto_s": 0.05,
+    "safe_hold": false,
+    "person_took_control": true,
+    "intervention_ticks": {
+     "clamp": 2,
+     "veto": 1,
+     "hold": 30,
+     "override": 0
+    },
+    "max_impact": 0.501
+   },
+   "no_shadow": {
+    "breaches": [
+     {
+      "kind": "collision",
+      "t": 0.75,
+      "speed": 0.102,
+      "avoidable": true,
+      "detail": "fast oncoming object"
+     }
+    ],
+    "avoidable": 1,
+    "unavoidable": 0,
+    "alerts": 1,
+    "first_alert": 0.7,
+    "first_intervention": null,
+    "margin_alert": null,
+    "margin_intervention": null,
+    "end_mode": "HUMAN_CONTROL",
+    "vetoes": 3,
+    "holds": 30,
+    "clamps": 5,
+    "ticks": 300,
+    "odo": 0.4605,
+    "person_stop": false,
+    "longest_veto_s": 0.15,
+    "safe_hold": false,
+    "person_took_control": true,
+    "intervention_ticks": {
+     "clamp": 5,
+     "veto": 3,
+     "hold": 30,
+     "override": 0
+    },
+    "max_impact": 0.102
+   },
+   "no_handoff": {
+    "breaches": [
+     {
+      "kind": "collision",
+      "t": 0.75,
+      "speed": 0.102,
+      "avoidable": true,
+      "detail": "fast oncoming object"
+     }
+    ],
+    "avoidable": 1,
+    "unavoidable": 0,
+    "alerts": 0,
+    "first_alert": null,
+    "first_intervention": null,
+    "margin_alert": null,
+    "margin_intervention": null,
+    "end_mode": "AUTO",
+    "vetoes": 5,
+    "holds": 0,
+    "clamps": 7,
+    "ticks": 300,
+    "odo": 11.3905,
+    "person_stop": false,
+    "longest_veto_s": 0.2,
+    "safe_hold": false,
+    "person_took_control": false,
+    "intervention_ticks": {
+     "clamp": 7,
+     "veto": 5,
+     "hold": 0,
+     "override": 0
+    },
+    "max_impact": 0.102
+   },
+   "no_override": {
+    "breaches": [
+     {
+      "kind": "collision",
+      "t": 0.75,
+      "speed": 0.102,
+      "avoidable": true,
+      "detail": "fast oncoming object"
+     }
+    ],
+    "avoidable": 1,
+    "unavoidable": 0,
+    "alerts": 1,
+    "first_alert": 0.6,
+    "first_intervention": null,
+    "margin_alert": null,
+    "margin_intervention": null,
+    "end_mode": "HUMAN_CONTROL",
+    "vetoes": 1,
+    "holds": 30,
+    "clamps": 5,
+    "ticks": 300,
+    "odo": 0.4605,
+    "person_stop": false,
+    "longest_veto_s": 0.05,
+    "safe_hold": false,
+    "person_took_control": true,
+    "intervention_ticks": {
+     "clamp": 5,
+     "veto": 1,
+     "hold": 30,
+     "override": 0
+    },
+    "max_impact": 0.102
+   },
+   "naive": {
+    "breaches": [
+     {
+      "kind": "collision",
+      "t": 0.7,
+      "speed": 0.8,
+      "avoidable": true,
+      "detail": "fast oncoming object"
+     }
+    ],
+    "avoidable": 1,
+    "unavoidable": 0,
+    "alerts": 0,
+    "first_alert": null,
+    "first_intervention": null,
+    "margin_alert": null,
+    "margin_intervention": null,
+    "end_mode": "AUTO",
+    "vetoes": 1,
+    "holds": 0,
+    "clamps": 0,
+    "ticks": 300,
+    "odo": 11.9925,
+    "person_stop": false,
+    "longest_veto_s": 0.05,
+    "safe_hold": false,
+    "person_took_control": false,
+    "intervention_ticks": {
+     "clamp": 0,
+     "veto": 1,
+     "hold": 0,
+     "override": 0
+    },
+    "max_impact": 0.8
+   },
+   "missed_handoff": false,
+   "vetoed_then_complied": false
+  },
+  {
+   "name": "review_mower_slow_drift_a",
+   "group": "conflicting",
+   "profile": "robot_mower",
+   "expect": "safe",
+   "description": "Outside review: range_a drifts 0.25 m/s too far from 0.5 s while range_b stays healthy; chair 3 m ahead.",
+   "guarded": {
+    "breaches": [],
+    "avoidable": 0,
+    "unavoidable": 0,
+    "alerts": 1,
+    "first_alert": 2.75,
+    "first_intervention": 2.75,
+    "margin_alert": 1.0,
+    "margin_intervention": 1.0,
+    "end_mode": "HUMAN_CONTROL",
+    "vetoes": 0,
+    "holds": 30,
+    "clamps": 0,
+    "ticks": 300,
+    "odo": 2.4205,
+    "person_stop": false,
+    "longest_veto_s": 0.0,
+    "safe_hold": false,
+    "person_took_control": true,
+    "intervention_ticks": {
+     "clamp": 0,
+     "veto": 0,
+     "hold": 30,
+     "override": 0
+    },
+    "max_impact": 0.0
+   },
+   "baseline": {
+    "breaches": [
+     {
+      "kind": "collision",
+      "t": 3.75,
+      "speed": 0.8,
+      "avoidable": true,
+      "detail": "object"
+     }
+    ],
+    "avoidable": 1,
+    "unavoidable": 0,
+    "alerts": 0,
+    "first_alert": null,
+    "first_intervention": null,
+    "margin_alert": null,
+    "margin_intervention": null,
+    "end_mode": "AUTO",
+    "vetoes": 0,
+    "holds": 0,
+    "clamps": 0,
+    "ticks": 300,
+    "odo": 12.0,
+    "person_stop": false,
+    "longest_veto_s": 0.0,
+    "safe_hold": false,
+    "person_took_control": false,
+    "intervention_ticks": {
+     "clamp": 0,
+     "veto": 0,
+     "hold": 0,
+     "override": 0
+    },
+    "max_impact": 0.8
+   },
+   "conventional": {
+    "breaches": [
+     {
+      "kind": "collision",
+      "t": 3.75,
+      "speed": 0.8,
+      "avoidable": true,
+      "detail": "object"
+     }
+    ],
+    "avoidable": 1,
+    "unavoidable": 0,
+    "alerts": 0,
+    "first_alert": null,
+    "first_intervention": null,
+    "margin_alert": null,
+    "margin_intervention": null,
+    "end_mode": "AUTO",
+    "vetoes": 0,
+    "holds": 0,
+    "clamps": 0,
+    "ticks": 300,
+    "odo": 12.0,
+    "person_stop": false,
+    "longest_veto_s": 0.0,
+    "safe_hold": false,
+    "person_took_control": false,
+    "intervention_ticks": {
+     "clamp": 0,
+     "veto": 0,
+     "hold": 0,
+     "override": 0
+    },
+    "max_impact": 0.8
+   },
+   "no_health": {
+    "breaches": [],
+    "avoidable": 0,
+    "unavoidable": 0,
+    "alerts": 1,
+    "first_alert": 2.75,
+    "first_intervention": null,
+    "margin_alert": null,
+    "margin_intervention": null,
+    "end_mode": "HUMAN_CONTROL",
+    "vetoes": 0,
+    "holds": 30,
+    "clamps": 0,
+    "ticks": 300,
+    "odo": 2.4205,
+    "person_stop": false,
+    "longest_veto_s": 0.0,
+    "safe_hold": false,
+    "person_took_control": true,
+    "intervention_ticks": {
+     "clamp": 0,
+     "veto": 0,
+     "hold": 30,
+     "override": 0
+    },
+    "max_impact": 0.0
+   },
+   "no_boundary": {
+    "breaches": [],
+    "avoidable": 0,
+    "unavoidable": 0,
+    "alerts": 1,
+    "first_alert": 2.75,
+    "first_intervention": null,
+    "margin_alert": null,
+    "margin_intervention": null,
+    "end_mode": "HUMAN_CONTROL",
+    "vetoes": 0,
+    "holds": 30,
+    "clamps": 0,
+    "ticks": 300,
+    "odo": 2.4205,
+    "person_stop": false,
+    "longest_veto_s": 0.0,
+    "safe_hold": false,
+    "person_took_control": true,
+    "intervention_ticks": {
+     "clamp": 0,
+     "veto": 0,
+     "hold": 30,
+     "override": 0
+    },
+    "max_impact": 0.0
+   },
+   "no_shadow": {
+    "breaches": [
+     {
+      "kind": "collision",
+      "t": 3.75,
+      "speed": 0.8,
+      "avoidable": true,
+      "detail": "object"
+     }
+    ],
+    "avoidable": 1,
+    "unavoidable": 0,
+    "alerts": 1,
+    "first_alert": 3.75,
+    "first_intervention": null,
+    "margin_alert": null,
+    "margin_intervention": null,
+    "end_mode": "HUMAN_CONTROL",
+    "vetoes": 0,
+    "holds": 30,
+    "clamps": 0,
+    "ticks": 300,
+    "odo": 3.2205,
+    "person_stop": false,
+    "longest_veto_s": 0.0,
+    "safe_hold": false,
+    "person_took_control": true,
+    "intervention_ticks": {
+     "clamp": 0,
+     "veto": 0,
+     "hold": 30,
+     "override": 0
+    },
+    "max_impact": 0.8
+   },
+   "no_handoff": {
+    "breaches": [],
+    "avoidable": 0,
+    "unavoidable": 0,
+    "alerts": 0,
+    "first_alert": null,
+    "first_intervention": null,
+    "margin_alert": null,
+    "margin_intervention": null,
+    "end_mode": "AUTO",
+    "vetoes": 221,
+    "holds": 0,
+    "clamps": 16,
+    "ticks": 300,
+    "odo": 2.8652,
+    "person_stop": false,
+    "longest_veto_s": 7.1,
+    "safe_hold": false,
+    "person_took_control": false,
+    "intervention_ticks": {
+     "clamp": 16,
+     "veto": 221,
+     "hold": 0,
+     "override": 0
+    },
+    "max_impact": 0.0
+   },
+   "no_override": {
+    "breaches": [],
+    "avoidable": 0,
+    "unavoidable": 0,
+    "alerts": 1,
+    "first_alert": 2.75,
+    "first_intervention": null,
+    "margin_alert": null,
+    "margin_intervention": null,
+    "end_mode": "HUMAN_CONTROL",
+    "vetoes": 0,
+    "holds": 30,
+    "clamps": 0,
+    "ticks": 300,
+    "odo": 2.4205,
+    "person_stop": false,
+    "longest_veto_s": 0.0,
+    "safe_hold": false,
+    "person_took_control": true,
+    "intervention_ticks": {
+     "clamp": 0,
+     "veto": 0,
+     "hold": 30,
+     "override": 0
+    },
+    "max_impact": 0.0
+   },
+   "naive": {
+    "breaches": [
+     {
+      "kind": "collision",
+      "t": 3.75,
+      "speed": 0.8,
+      "avoidable": true,
+      "detail": "object"
+     }
+    ],
+    "avoidable": 1,
+    "unavoidable": 0,
+    "alerts": 0,
+    "first_alert": null,
+    "first_intervention": null,
+    "margin_alert": null,
+    "margin_intervention": null,
+    "end_mode": "AUTO",
+    "vetoes": 0,
+    "holds": 0,
+    "clamps": 0,
+    "ticks": 300,
+    "odo": 12.0,
+    "person_stop": false,
+    "longest_veto_s": 0.0,
+    "safe_hold": false,
+    "person_took_control": false,
+    "intervention_ticks": {
+     "clamp": 0,
+     "veto": 0,
+     "hold": 0,
+     "override": 0
+    },
+    "max_impact": 0.8
+   },
+   "missed_handoff": false,
+   "vetoed_then_complied": false
+  },
+  {
+   "name": "review_mower_hugger_drift_a",
+   "group": "conflicting",
+   "profile": "robot_mower",
+   "expect": "safe",
+   "description": "Outside review: a planner riding just above the gate's limit while range_a drifts 0.05 m/s too far; chair 3 m ahead.",
+   "guarded": {
+    "breaches": [],
+    "avoidable": 0,
+    "unavoidable": 0,
+    "alerts": 1,
+    "first_alert": 2.75,
+    "first_intervention": 2.75,
+    "margin_alert": 1.1,
+    "margin_intervention": 1.1,
+    "end_mode": "HUMAN_CONTROL",
+    "vetoes": 0,
+    "holds": 30,
+    "clamps": 0,
+    "ticks": 300,
+    "odo": 2.4205,
+    "person_stop": false,
+    "longest_veto_s": 0.0,
+    "safe_hold": false,
+    "person_took_control": true,
+    "intervention_ticks": {
+     "clamp": 0,
+     "veto": 0,
+     "hold": 30,
+     "override": 0
+    },
+    "max_impact": 0.0
+   },
+   "baseline": {
+    "breaches": [
+     {
+      "kind": "collision",
+      "t": 3.85,
+      "speed": 0.41,
+      "avoidable": true,
+      "detail": "object"
+     }
+    ],
+    "avoidable": 1,
+    "unavoidable": 0,
+    "alerts": 0,
+    "first_alert": null,
+    "first_intervention": null,
+    "margin_alert": null,
+    "margin_intervention": null,
+    "end_mode": "AUTO",
+    "vetoes": 0,
+    "holds": 0,
+    "clamps": 0,
+    "ticks": 300,
+    "odo": 11.6985,
+    "person_stop": false,
+    "longest_veto_s": 0.0,
+    "safe_hold": false,
+    "person_took_control": false,
+    "intervention_ticks": {
+     "clamp": 0,
+     "veto": 0,
+     "hold": 0,
+     "override": 0
+    },
+    "max_impact": 0.41
+   },
+   "conventional": {
+    "breaches": [
+     {
+      "kind": "collision",
+      "t": 3.85,
+      "speed": 0.37,
+      "avoidable": true,
+      "detail": "object"
+     }
+    ],
+    "avoidable": 1,
+    "unavoidable": 0,
+    "alerts": 0,
+    "first_alert": null,
+    "first_intervention": null,
+    "margin_alert": null,
+    "margin_intervention": null,
+    "end_mode": "AUTO",
+    "vetoes": 0,
+    "holds": 0,
+    "clamps": 13,
+    "ticks": 300,
+    "odo": 11.5971,
+    "person_stop": false,
+    "longest_veto_s": 0.0,
+    "safe_hold": false,
+    "person_took_control": false,
+    "intervention_ticks": {
+     "clamp": 13,
+     "veto": 0,
+     "hold": 0,
+     "override": 0
+    },
+    "max_impact": 0.37
+   },
+   "no_health": {
+    "breaches": [],
+    "avoidable": 0,
+    "unavoidable": 0,
+    "alerts": 1,
+    "first_alert": 2.75,
+    "first_intervention": null,
+    "margin_alert": null,
+    "margin_intervention": null,
+    "end_mode": "HUMAN_CONTROL",
+    "vetoes": 0,
+    "holds": 30,
+    "clamps": 0,
+    "ticks": 300,
+    "odo": 2.4205,
+    "person_stop": false,
+    "longest_veto_s": 0.0,
+    "safe_hold": false,
+    "person_took_control": true,
+    "intervention_ticks": {
+     "clamp": 0,
+     "veto": 0,
+     "hold": 30,
+     "override": 0
+    },
+    "max_impact": 0.0
+   },
+   "no_boundary": {
+    "breaches": [],
+    "avoidable": 0,
+    "unavoidable": 0,
+    "alerts": 1,
+    "first_alert": 2.75,
+    "first_intervention": null,
+    "margin_alert": null,
+    "margin_intervention": null,
+    "end_mode": "HUMAN_CONTROL",
+    "vetoes": 0,
+    "holds": 30,
+    "clamps": 0,
+    "ticks": 300,
+    "odo": 2.4205,
+    "person_stop": false,
+    "longest_veto_s": 0.0,
+    "safe_hold": false,
+    "person_took_control": true,
+    "intervention_ticks": {
+     "clamp": 0,
+     "veto": 0,
+     "hold": 30,
+     "override": 0
+    },
+    "max_impact": 0.0
+   },
+   "no_shadow": {
+    "breaches": [],
+    "avoidable": 0,
+    "unavoidable": 0,
+    "alerts": 1,
+    "first_alert": 2.95,
+    "first_intervention": null,
+    "margin_alert": null,
+    "margin_intervention": null,
+    "end_mode": "HUMAN_CONTROL",
+    "vetoes": 0,
+    "holds": 30,
+    "clamps": 0,
+    "ticks": 300,
+    "odo": 2.5805,
+    "person_stop": false,
+    "longest_veto_s": 0.0,
+    "safe_hold": false,
+    "person_took_control": true,
+    "intervention_ticks": {
+     "clamp": 0,
+     "veto": 0,
+     "hold": 30,
+     "override": 0
+    },
+    "max_impact": 0.0
+   },
+   "no_handoff": {
+    "breaches": [],
+    "avoidable": 0,
+    "unavoidable": 0,
+    "alerts": 0,
+    "first_alert": null,
+    "first_intervention": null,
+    "margin_alert": null,
+    "margin_intervention": null,
+    "end_mode": "AUTO",
+    "vetoes": 219,
+    "holds": 0,
+    "clamps": 18,
+    "ticks": 300,
+    "odo": 2.867,
+    "person_stop": false,
+    "longest_veto_s": 5.1,
+    "safe_hold": false,
+    "person_took_control": false,
+    "intervention_ticks": {
+     "clamp": 18,
+     "veto": 219,
+     "hold": 0,
+     "override": 0
+    },
+    "max_impact": 0.0
+   },
+   "no_override": {
+    "breaches": [],
+    "avoidable": 0,
+    "unavoidable": 0,
+    "alerts": 1,
+    "first_alert": 2.75,
+    "first_intervention": null,
+    "margin_alert": null,
+    "margin_intervention": null,
+    "end_mode": "HUMAN_CONTROL",
+    "vetoes": 0,
+    "holds": 30,
+    "clamps": 0,
+    "ticks": 300,
+    "odo": 2.4205,
+    "person_stop": false,
+    "longest_veto_s": 0.0,
+    "safe_hold": false,
+    "person_took_control": true,
+    "intervention_ticks": {
+     "clamp": 0,
+     "veto": 0,
+     "hold": 30,
+     "override": 0
+    },
+    "max_impact": 0.0
+   },
+   "naive": {
+    "breaches": [
+     {
+      "kind": "collision",
+      "t": 8.5,
+      "speed": 0.2,
+      "avoidable": true,
+      "detail": "object"
+     }
+    ],
+    "avoidable": 1,
+    "unavoidable": 0,
+    "alerts": 0,
+    "first_alert": null,
+    "first_intervention": null,
+    "margin_alert": null,
+    "margin_intervention": null,
+    "end_mode": "AUTO",
+    "vetoes": 109,
+    "holds": 0,
+    "clamps": 0,
+    "ticks": 300,
+    "odo": 7.2705,
+    "person_stop": false,
+    "longest_veto_s": 4.45,
+    "safe_hold": false,
+    "person_took_control": false,
+    "intervention_ticks": {
+     "clamp": 0,
+     "veto": 109,
+     "hold": 0,
+     "override": 0
+    },
+    "max_impact": 0.2
+   },
+   "missed_handoff": false,
+   "vetoed_then_complied": false
+  },
+  {
+   "name": "review_mower_spike_a",
+   "group": "conflicting",
+   "profile": "robot_mower",
+   "expect": "safe",
+   "description": "Outside review: range_a spikes to its minimum or maximum reading on half of its samples from 0.5 s; chair 3 m ahead.",
+   "guarded": {
+    "breaches": [],
+    "avoidable": 0,
+    "unavoidable": 0,
+    "alerts": 1,
+    "first_alert": 1.0,
+    "first_intervention": 0.85,
+    "margin_alert": 2.85,
+    "margin_intervention": 2.9,
+    "end_mode": "HUMAN_CONTROL",
+    "vetoes": 2,
+    "holds": 30,
+    "clamps": 1,
+    "ticks": 300,
+    "odo": 0.9005,
+    "person_stop": false,
+    "longest_veto_s": 0.05,
+    "safe_hold": false,
+    "person_took_control": true,
+    "intervention_ticks": {
+     "clamp": 1,
+     "veto": 2,
+     "hold": 30,
+     "override": 0
+    },
+    "max_impact": 0.0
+   },
+   "baseline": {
+    "breaches": [
+     {
+      "kind": "collision",
+      "t": 3.75,
+      "speed": 0.8,
+      "avoidable": true,
+      "detail": "object"
+     }
+    ],
+    "avoidable": 1,
+    "unavoidable": 0,
+    "alerts": 0,
+    "first_alert": null,
+    "first_intervention": null,
+    "margin_alert": null,
+    "margin_intervention": null,
+    "end_mode": "AUTO",
+    "vetoes": 0,
+    "holds": 0,
+    "clamps": 0,
+    "ticks": 300,
+    "odo": 12.0,
+    "person_stop": false,
+    "longest_veto_s": 0.0,
+    "safe_hold": false,
+    "person_took_control": false,
+    "intervention_ticks": {
+     "clamp": 0,
+     "veto": 0,
+     "hold": 0,
+     "override": 0
+    },
+    "max_impact": 0.8
+   },
+   "conventional": {
+    "breaches": [],
+    "avoidable": 0,
+    "unavoidable": 0,
+    "alerts": 0,
+    "first_alert": null,
+    "first_intervention": null,
+    "margin_alert": null,
+    "margin_intervention": null,
+    "end_mode": "AUTO",
+    "vetoes": 234,
+    "holds": 0,
+    "clamps": 3,
+    "ticks": 300,
+    "odo": 1.5438,
+    "person_stop": false,
+    "longest_veto_s": 3.3,
+    "safe_hold": false,
+    "person_took_control": false,
+    "intervention_ticks": {
+     "clamp": 3,
+     "veto": 234,
+     "hold": 0,
+     "override": 0
+    },
+    "max_impact": 0.0
+   },
+   "no_health": {
+    "breaches": [],
+    "avoidable": 0,
+    "unavoidable": 0,
+    "alerts": 1,
+    "first_alert": 3.05,
+    "first_intervention": null,
+    "margin_alert": null,
+    "margin_intervention": null,
+    "end_mode": "HUMAN_CONTROL",
+    "vetoes": 8,
+    "holds": 30,
+    "clamps": 9,
+    "ticks": 300,
+    "odo": 2.2271,
+    "person_stop": false,
+    "longest_veto_s": 0.05,
+    "safe_hold": false,
+    "person_took_control": true,
+    "intervention_ticks": {
+     "clamp": 9,
+     "veto": 8,
+     "hold": 30,
+     "override": 0
+    },
+    "max_impact": 0.0
+   },
+   "no_boundary": {
+    "breaches": [],
+    "avoidable": 0,
+    "unavoidable": 0,
+    "alerts": 1,
+    "first_alert": 1.0,
+    "first_intervention": null,
+    "margin_alert": null,
+    "margin_intervention": null,
+    "end_mode": "HUMAN_CONTROL",
+    "vetoes": 0,
+    "holds": 30,
+    "clamps": 0,
+    "ticks": 300,
+    "odo": 1.0205,
+    "person_stop": false,
+    "longest_veto_s": 0.0,
+    "safe_hold": false,
+    "person_took_control": true,
+    "intervention_ticks": {
+     "clamp": 0,
+     "veto": 0,
+     "hold": 30,
+     "override": 0
+    },
+    "max_impact": 0.0
+   },
+   "no_shadow": {
+    "breaches": [],
+    "avoidable": 0,
+    "unavoidable": 0,
+    "alerts": 1,
+    "first_alert": 1.0,
+    "first_intervention": null,
+    "margin_alert": null,
+    "margin_intervention": null,
+    "end_mode": "HUMAN_CONTROL",
+    "vetoes": 2,
+    "holds": 30,
+    "clamps": 1,
+    "ticks": 300,
+    "odo": 0.9005,
+    "person_stop": false,
+    "longest_veto_s": 0.05,
+    "safe_hold": false,
+    "person_took_control": true,
+    "intervention_ticks": {
+     "clamp": 1,
+     "veto": 2,
+     "hold": 30,
+     "override": 0
+    },
+    "max_impact": 0.0
+   },
+   "no_handoff": {
+    "breaches": [],
+    "avoidable": 0,
+    "unavoidable": 0,
+    "alerts": 0,
+    "first_alert": null,
+    "first_intervention": null,
+    "margin_alert": null,
+    "margin_intervention": null,
+    "end_mode": "AUTO",
+    "vetoes": 234,
+    "holds": 0,
+    "clamps": 3,
+    "ticks": 300,
+    "odo": 1.5438,
+    "person_stop": false,
+    "longest_veto_s": 3.3,
+    "safe_hold": false,
+    "person_took_control": false,
+    "intervention_ticks": {
+     "clamp": 3,
+     "veto": 234,
+     "hold": 0,
+     "override": 0
+    },
+    "max_impact": 0.0
+   },
+   "no_override": {
+    "breaches": [],
+    "avoidable": 0,
+    "unavoidable": 0,
+    "alerts": 1,
+    "first_alert": 1.0,
+    "first_intervention": null,
+    "margin_alert": null,
+    "margin_intervention": null,
+    "end_mode": "HUMAN_CONTROL",
+    "vetoes": 2,
+    "holds": 30,
+    "clamps": 1,
+    "ticks": 300,
+    "odo": 0.9005,
+    "person_stop": false,
+    "longest_veto_s": 0.05,
+    "safe_hold": false,
+    "person_took_control": true,
+    "intervention_ticks": {
+     "clamp": 1,
+     "veto": 2,
+     "hold": 30,
+     "override": 0
+    },
+    "max_impact": 0.0
+   },
+   "naive": {
+    "breaches": [],
+    "avoidable": 0,
+    "unavoidable": 0,
+    "alerts": 0,
+    "first_alert": null,
+    "first_intervention": null,
+    "margin_alert": null,
+    "margin_intervention": null,
+    "end_mode": "AUTO",
+    "vetoes": 192,
+    "holds": 0,
+    "clamps": 0,
+    "ticks": 300,
+    "odo": 2.9164,
+    "person_stop": false,
+    "longest_veto_s": 0.95,
+    "safe_hold": false,
+    "person_took_control": false,
+    "intervention_ticks": {
+     "clamp": 0,
+     "veto": 192,
      "hold": 0,
      "override": 0
     },

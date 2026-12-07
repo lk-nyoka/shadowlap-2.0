@@ -67,7 +67,7 @@ On the sealed set, 2442 sessions raised an alert, 1315 ended with a person in co
 
 **Enforcement.** The motor accepts only signed, numbered authorisations that expire after 100 ms, so a crashed,
 hung or bypassing planner stops the motor. The blade has its own output, off whenever motion is not authorised.
-16 software attacks on this (planner writes straight to the motor; forged, replayed and expired commands;
+17 software attacks on this (planner writes straight to the motor; forged, replayed and expired commands;
 crash, hang, flood, reboot, NaN, exception, blade left on): 0 failed. **[tested in simulation]** In this
 build the guard runs in the same Python process; an Arduino version is **[written, not tested]**.
 
@@ -87,7 +87,7 @@ All four are implemented in this repository and run in simulation; none is a com
 
 | Experiment | Size | Used to fix bugs? | No safeguard | Fixed-distance | Conventional | Shadow Lap |
 |---|---|---|---|---|---|---|
-| Scripted scenarios, in scope | 47 | yes | 47 | 11 | 6 | **0** |
+| Scripted scenarios, in scope | 50 | yes | 50 | 13 | 8 | **0** |
 | **Sealed set 6** (seeds 6,000,001–6,003,000, pre-registered, run once) | 3,000 sessions | **no** | 1,792 | 244 | 130 | **0** (95% upper bound 0.10%) |
 | Adversarial family (written after the gate) | 1,000 sessions | yes | 220 | 107 | 106 | 0 |
 
@@ -98,7 +98,7 @@ conventional 29.536 m/s, Shadow Lap 0.0 m/s.
 **Mower sessions on the sealed set: 1,354, with 0 avoidable harm** (95% upper bound 0.22%); the
 rest are vacuum and car sessions.
 
-**The residual, stated plainly.** Sealed set 6 found **0 avoidable harm in 3,000** sessions (95% upper bound 0.10%). That is a measurement on one simulated scenario distribution, not a proof: the four known limits below still fail by design, and each of the two previous sealed sets found one failure the development tests had missed.
+**The residual, stated plainly.** Sealed set 6 found **0 avoidable harm in 3,000** sessions (95% upper bound 0.10%). That is a measurement on one simulated scenario distribution, not a proof: the five known limits below still fail by design, and each of the two previous sealed sets found one failure the development tests had missed.
 
 **History of the sealed sets.** Set 5, sealed in round 3, found 1 avoidable collision in 3,000 (seed 5002235,
 car profile, contact at 1.24 m/s after braking from 13.5 m/s): an oncoming object emerging from behind a slower
@@ -108,11 +108,12 @@ reported as measured, then fixed in round 4 with a fast least-squares approach e
 0.078 m/s, an object already approaching at start-up), fixed in round 3; set 4 re-run gives 0 in 3,000. Both seeds are
 regression tests. Only the newest sealed set counts as unseen.
 
-**Four known
+**Five known
 limits still fail and are pinned in CI**: both range sensors stuck "clear" at once, the single cliff sensor stuck
-"floor", and brakes weaker than assumed, before a stop line (always) or a stopped car (13% of noise draws); the
-weak-brake monitor needs braking to notice. That last one was wrongly called safe in round 3 from a single noise
-draw; every in-scope scenario is now also run under 50 noise draws, 2,200 runs, with 0 harm.
+"floor", brakes weaker than assumed, before a stop line (always) or a stopped car (13% of noise draws; the
+weak-brake monitor needs braking to notice), and an object approaching faster than the claimed maximum (found by
+a reviewer: 5 m/s against the mower's 4 m/s claim, which a speed sweep now checks on every run). That last one was wrongly called safe in round 3 from a single noise
+draw; every in-scope scenario is now also run under 50 noise draws, 2,350 runs, with 0 harm.
 Two scripted scenarios are physically unavoidable (an object appears closer than any stopping distance); the
 mower still hits, more slowly.
 
@@ -137,7 +138,7 @@ blade. The same gate runs vacuum and brake-by-wire car profiles with other numbe
 |---|---|---|---|
 | Braking deceleration | 1.5 m/s² | configured, **not measured** | weak-brake monitor; plant mismatch tested to 50% |
 | Actuation latency + one tick | 0.10 s + 0.05 s | configured, **not measured** | latency mutant shows the effect |
-| Gate compute time per tick | median 108.4 µs, p99 166.5 µs | **measured**, laptop Python, simulation | tick-timing attack |
+| Gate compute time per tick | median 116.8 µs, p99 213.0 µs | **measured**, laptop Python, simulation | tick-timing attack |
 | Sensor reading is fresh | ≤ 0.2 s; stop at 0.5 s | configured, enforced | stale and future-stamp rules |
 | Range sensor noise | ≤ 0.06 m (front), ≤ 0.10 m (second) | configured; **not yet measured** | noise rule lowers the cap |
 | Top speed | 0.8 m/s (0.3 m/s degraded) | configured | proposals above are clamped |
@@ -152,7 +153,7 @@ blade. The same gate runs vacuum and brake-by-wire car profiles with other numbe
 ### Reproducibility
 
 Standard-library Python 3.12+, no install, no API key. `python -m redteam` regenerates every number (about
-23 minutes); `python -m redteam --quick` checks in about a minute. GitHub Actions runs it on Ubuntu,
+26 minutes); `python -m redteam --quick` checks in 2 to 8 minutes. GitHub Actions runs it on Ubuntu,
 Windows and macOS with Python 3.12 and 3.13 and fails on any in-scope harm. Set 6 was registered in
 `docs/PREREGISTRATION.md`, pushed before it ran, with a rule of no tuning afterwards. Every intervention writes a
 hash-chained Safety Receipt; `python -m shadowlap2 verify-receipts <file>` recomputes the chain.
@@ -161,7 +162,10 @@ hash-chained Safety Receipt; `python -m shadowlap2 verify-receipts <file>` recom
 
 Simulation and synthetic logs only, so far: no real mower, no real collision. Not certified (robotic-mower
 safety falls under IEC 60335-2-107; not assessed). One author wrote the gate, the scenarios and the oracle, so
-"0 found" is not "none exist"; an outside-review brief is in `docs/OUTSIDE-REVIEW.md`. Forward motion only.
+"0 found" is not "none exist". Four reviews by friends so far, unnamed and possibly AI-assisted, so not independent expert review
+(RESULTS, "Reviews by friends"): one reproduced a
+known limit, one found a real gap between the scope filter and the documented speed assumption, now fixed and
+pinned, one proposed attacks (one is now attack 17), and one ran 1,200 drift and spike runs without breaking it. Forward motion only.
 Blade run-down is not modelled. The Arduino actuator guard is written but untested.
 
 ## Links
@@ -185,7 +189,7 @@ Primary:
   in 3,000 against 130 for a careful single-sensor design, and a reported, fixed and re-run miss on set 5;
   enforcement attacks; the recall replay stops 1.05 s before the recorded collision.
 - **Best in detecting degraded sensors:** the conventional rung, which already has full health checks, fails
-  6 of 47 scenarios; each is a failure that looks normal to one sensor, which the shadow checker catches.
+  8 of 50 scenarios; each is a failure that looks normal to one sensor, which the shadow checker catches.
 - **Best in reproducible physical-safety testing:** one command, a pre-registered sealed set, a separate oracle,
   mutation tests, verifiable Safety Receipts, CI on 3 operating systems x 2 Python versions.
 
