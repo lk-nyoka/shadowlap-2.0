@@ -1,0 +1,10 @@
+Shadow Lap 2.0 replay  log=examples/logs/mower_range_stuck_safe.csv  adapter=generic  profile=robot_mower  frames=123
+layers switched off: shadow
+   t (s)  verdict    proposed    sent  mode               reasons
+    0.00  APPROVE        0.60    0.60  AUTO               
+
+first intervention : -
+first handoff alert: -
+recorded harm      : collision at 5.05 s (from the log's truth column)
+time margin        : intervention - before harm, handoff - before harm
+verdict            : GATE_TOO_LATE

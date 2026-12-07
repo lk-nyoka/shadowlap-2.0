@@ -1,0 +1,13 @@
+{
+ "sealed_set": "6",
+ "sealed_sessions": 3000,
+ "sealed": {
+  "baseline": 1792,
+  "naive": 244,
+  "conventional": 130,
+  "guarded": 0
+ },
+ "attacks_total": 17,
+ "attacks_pass": 17,
+ "commit": null
+}

@@ -6,3 +6,6 @@ __pycache__/
 out/
 out_*.log
 results/results-quick.json
+video/exports/scenes/
+video/exports/frames/
+video/assets/audio/*.wav

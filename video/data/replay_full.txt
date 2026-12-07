@@ -1,0 +1,10 @@
+Shadow Lap 2.0 replay  log=examples/logs/mower_range_stuck_safe.csv  adapter=generic  profile=robot_mower  frames=123
+   t (s)  verdict    proposed    sent  mode               reasons
+    0.00  APPROVE        0.60    0.60  AUTO               
+    4.00  HOLD           0.60    0.00  HANDOFF_REQUESTED  planner_not_slowing
+
+first intervention : 4.00 s
+first handoff alert: 4.00 s
+recorded harm      : collision at 5.05 s (from the log's truth column)
+time margin        : intervention 1.05 s before harm, handoff 1.05 s before harm
+verdict            : STOPPED_BEFORE_HARM
