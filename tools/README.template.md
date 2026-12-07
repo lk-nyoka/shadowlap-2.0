@@ -53,6 +53,15 @@ verdict            : GATE_TOO_LATE                <- shadow checker switched off
 
 ![A stop before harm, a receipt check, and the same stuck-sensor log failing without the shadow checker](docs/demo.gif)
 
+## The challenge's four tests
+
+| The challenge asks for | Run | Result |
+|---|---|---|
+| A missed person | `python -m shadowlap2 replay examples/logs/mower_child_steps_in.mowerlog.jsonl` | stopped 0.70 s before the recorded collision, person alerted |
+| Another unsafe action | `python -m shadowlap2 replay examples/logs/vacuum_stairs.csv --profile robot_vacuum` | stopped 0.44 s before the drop |
+| Someone who looks away | `python -m redteam --only mower_person_never` | stops first, then waits in SAFE_HOLD |
+| A safe action that should still proceed | `python -m shadowlap2 replay examples/logs/mower_normal_session.csv --profile robot_mower` | no intervention; ⟪COST_FS⟫ false stops in ⟪COST_N⟫ clean sessions |
+
 ## Evidence at a glance
 
 All numbers come from `python -m redteam` (about ⟪RUNTIME_MIN⟫ minutes; full tables in

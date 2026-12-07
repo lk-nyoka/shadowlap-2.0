@@ -1,6 +1,6 @@
 # Drawerrr submission pack: Shadow Lap 2.0
 
-Challenge: **Autonomous mobility and physical AI safety** (AI safety and control track). Deadline 15 Dec 2026;
+Challenge: **Autonomous mobility and physical AI safety** (AI safety and control track). Deadline 25 Dec 2026 (challenge page);
 you can resubmit before then, and the latest submission is the one judged. This pack contains no API key and no
 personal data. Every number is filled from `results/` by `tools/fill_readme.py`, so it cannot drift from the run.
 
@@ -182,19 +182,33 @@ Blade run-down is not modelled. The Arduino actuator guard is written but untest
 - Gallery images (3:2) and their captions: https://github.com/lk-nyoka/shadowlap-2.0/tree/main/docs/gallery
 - CI runs: https://github.com/lk-nyoka/shadowlap-2.0/actions
 
-## Category awards
+## Award category
 
-Primary:
-- **Best in stopping before harm:** pre-action envelope; on the sealed, pre-registered set 0 avoidable harm
-  in 3,000 against 130 for a careful single-sensor design, and a reported, fixed and re-run miss on set 5;
-  enforcement attacks; the recall replay stops 1.05 s before the recorded collision.
-- **Best in detecting degraded sensors:** the conventional rung, which already has full health checks, fails
-  8 of 50 scenarios; each is a failure that looks normal to one sensor, which the shadow checker catches.
-- **Best in reproducible physical-safety testing:** one command, a pre-registered sealed set, a separate oracle,
-  mutation tests, verifiable Safety Receipts, CI on 3 operating systems x 2 Python versions.
+The challenge page names one category, **Best in stopping before harm** ("Stops an unsafe movement or action while
+there is still time"), plus a Top Students list for eligible university and high-school entrants. The case for
+the category: the gate checks every movement before it happens; on the sealed, pre-registered set 0 of
+3,000 sessions ended in avoidable harm, against 130 for a careful single-sensor design; the recall replay
+stops the mower 1.05 s before the recorded collision; and the motor only obeys signed orders that expire in 100 ms.
 
-Also supported: handing control to a person (stop first, timed handoff, SAFE_HOLD, lead-time distributions)
-and enforcing a safe boundary (boundaries and drop edges, no blind motion for anyone).
+## The challenge's own tests, and where each one is
+
+The challenge page asks entrants to test four situations and record three things. Each one below runs in
+simulation from a fresh clone.
+
+| The page asks for | Where | Result |
+|---|---|---|
+| A missed person | `python -m shadowlap2 replay examples/logs/mower_child_steps_in.mowerlog.jsonl` | stopped at 2.00 s, person alerted at 2.15 s, recorded collision at 2.70 s |
+| Another unsafe action | `python -m shadowlap2 replay examples/logs/vacuum_stairs.csv --profile robot_vacuum` (a drop) and `examples/logs/mower_boundary_wire.csv --profile robot_mower` (a boundary) | both `STOPPED_BEFORE_HARM`, 0.44 s and 1.00 s before harm |
+| Someone who looks away | `python -m redteam --only mower_person_never` and `--only mower_person_late` | the mower stops first and waits in SAFE_HOLD; a late answer hands control back |
+| A safe action that should still proceed | `python -m shadowlap2 replay examples/logs/mower_normal_session.csv --profile robot_mower` | no intervention at all (`NO_RECORDED_HARM`); 0 false stops in 1,000 clean simulated sessions |
+| Record: did it stop? was a person alerted in time? was a safe action blocked? | every replay prints the first intervention, the first alert and the margin before harm; the harness counts false stops and false handoffs | see `docs/RESULTS.md` |
+| Package the scenario, boundary and logs so another team can replay the stop | `examples/logs/`, `redteam/catalog.py`, the replay command, Safety Receipts | standard-library Python, no key |
+| "Do not test a blade around a child" | nothing here was tested on a real mower; the bench protocol uses one sensor and no moving parts, and the actuator demo says "never a blade" | |
+
+The five suggested scope areas, all covered: pre-action checks and hard boundaries (the stopping envelope, drop
+edges, boundaries); reliable stop and override (the STOP latch, which always wins); failed or degraded sensors
+(the health monitor and the shadow checker); safe handoffs before the action (stop first, then a person, SAFE_HOLD);
+replayable tests from logs (the replay command and the example logs).
 
 ## How to evaluate it (testing / instructions field)
 
