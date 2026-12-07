@@ -582,6 +582,14 @@ def render(R):
       "The STOP race is now attack 17 (passes). The brief records the commit, asks reviewers to check the oracle's "
       "physics themselves, to classify findings and to send the smallest reproducible scenario. The other three "
       "attacks are listed in the brief, not yet run. |")
+    w("| A fourth reviewer (not named) | Windows, Python 3.12.3: 51 tests passed, `--quick` passed, the replay "
+      "stopped early | Four scenarios with fault kinds the catalog never used: one range sensor drifting slowly "
+      "wrong, both drifting together (outside the claim), a planner riding just above the gate's limit while a "
+      "sensor drifts, and a sensor spiking to its limits on half its samples. 300 noise draws each: Shadow Lap 0 "
+      "harm in 1,200 runs; no safeguard harmed in all but 3. Suggested next: wheel-speed faults, and a drift that "
+      "starts only once the obstacle is close. | The three in-scope scenarios are now in the catalog "
+      "(`review_mower_slow_drift_a`, `review_mower_hugger_drift_a`, `review_mower_spike_a`) and run under the "
+      "50-draw robustness check. |")
     w("")
 
     w("## 14. What the tests found during development\n")

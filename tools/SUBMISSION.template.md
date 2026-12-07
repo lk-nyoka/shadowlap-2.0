@@ -162,9 +162,9 @@ hash-chained Safety Receipt; `python -m shadowlap2 verify-receipts <file>` recom
 
 Simulation and synthetic logs only, so far: no real mower, no real collision. Not certified (robotic-mower
 safety falls under IEC 60335-2-107; not assessed). One author wrote the gate, the scenarios and the oracle, so
-"0 found" is not "none exist". Three outside reviews so far (RESULTS, "Outside reviews"): one reproduced a
+"0 found" is not "none exist". Four outside reviews so far (RESULTS, "Outside reviews"): one reproduced a
 known limit, one found a real gap between the scope filter and the documented speed assumption, now fixed and
-pinned, and one proposed attacks, one of which is now attack 17. Forward motion only.
+pinned, one proposed attacks (one is now attack 17), and one ran 1,200 drift and spike runs without breaking it. Forward motion only.
 Blade run-down is not modelled. The Arduino actuator guard is written but untested.
 
 ## Links

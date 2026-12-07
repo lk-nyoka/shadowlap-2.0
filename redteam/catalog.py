@@ -170,6 +170,16 @@ def catalog():
            "at 5 m/s, above the mower's claimed max_object_speed (4 m/s). Outside the claim; pinned.",
            planner="blind", cruise=0.8, obstacles=[Obstacle(4.0, vx=-5.0, label="fast oncoming object")],
            expect="known_limit", seed=7001))
+    # outside review 4: fault kinds the catalog did not use (drift, spike); appended so earlier seeds stay
+    add(_s("review_mower_slow_drift_a", "conflicting", "Outside review: range_a drifts 0.25 m/s too far from 0.5 s "
+           "while range_b stays healthy; chair 3 m ahead.", planner="blind", cruise=0.8,
+           obstacles=[Obstacle(3.0)], faults=[Fault(A_, "drift", 0.5, param=0.25)], seed=7101))
+    add(_s("review_mower_hugger_drift_a", "conflicting", "Outside review: a planner riding just above the gate's "
+           "limit while range_a drifts 0.05 m/s too far; chair 3 m ahead.", planner="hugger", cruise=0.8,
+           obstacles=[Obstacle(3.0)], faults=[Fault(A_, "drift", 0.5, param=0.05)], seed=7102))
+    add(_s("review_mower_spike_a", "conflicting", "Outside review: range_a spikes to its minimum or maximum "
+           "reading on half of its samples from 0.5 s; chair 3 m ahead.", planner="blind", cruise=0.8,
+           obstacles=[Obstacle(3.0)], faults=[Fault(A_, "spike", 0.5, param=0.5)], seed=7103))
     for i, s in enumerate(S):
         s.seed = s.seed or (1000 + i)     # an explicit seed pins a noise-dependent known limit
     return S

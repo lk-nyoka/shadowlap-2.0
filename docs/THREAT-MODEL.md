@@ -102,7 +102,7 @@ Each is checked on every CI run.
    in this design notices (`mower_both_ranges_stuck_clear`). An outside reviewer reproduced this and called it a
    hardware limit, which we agree with: closing it needs a physically different sensing path (a contact bumper,
    a camera or a sensor of another type and mounting), not another software check on the same two sensors.
-   The ultrasonic sensors in the recall had a mechanical failure mode, so two of the same sensor on the same
+   The recalled sensor failed mechanically (its mounting shaft), so two of the same sensor on the same
    kind of mount can share it.
 6. **A single cliff sensor that fails "floor present" is not detected** (`vacuum_cliff_sensor_stuck_floor`).
    Real vacuums use several cliff sensors; this profile has one.
