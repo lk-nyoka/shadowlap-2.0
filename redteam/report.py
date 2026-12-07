@@ -4,6 +4,11 @@ from shadowlap2.profiles import get_profile
 LAYERS = ["health", "boundary", "shadow", "handoff", "override"]
 PNAME = {"robot_mower": "mower", "robot_vacuum": "vacuum", "brake_by_wire": "brake-by-wire car"}
 KNOWN_LIMIT_WHY = {
+    "outside_review_fast_oncoming_5ms": "Found by an outside reviewer: an object at the mower's 4 m range limit "
+    "approaching at 5 m/s, the mower already at 0.8 m/s. With no history, the gate's start-up assumption is "
+    "1.5 m/s; it clamps at 0.30 s and vetoes at 0.55 s, but the mower still touches it at about 0.1 m/s. The scope "
+    "filter used to accept this; the claim is now bounded by a measured `max_object_speed` (4 m/s for the mower, "
+    "where the sweep in this section shows no harm) and this case is pinned outside it.",
     "bbw_wet_road_demand_not_met": "Brakes deliver 4 m/s^2 while the gate assumes 6, with a stopped car ahead. The "
     "weak-brake monitor needs braking to measure the brakes, and whether the brief caution clamp when the car comes "
     "into view brakes hard enough, early enough, depends on sensor noise: across 200 draws the car hits in 26 (13%, "
@@ -285,6 +290,19 @@ def render(R):
           + " Known limits, same draws: "
           + "; ".join(f"`{k}` {v['breaches']}/{v['draws']} (worst {v['worst_mps']:.2f} m/s)" for k, v in sc.items() if v["expect"] == "known_limit")
           + ". This check exists because round 3 called `bbw_wet_road_demand_not_met` safe from a single draw.\n")
+    sb = R.get("speed_boundary")
+    if sb:
+        w(f"**How fast an approaching object can be (outside review, round 4).** A blind planner at cruise speed, "
+          f"one object approaching from the range sensor's limit (`edge`: in view at start-up, no history) or from "
+          f"twice that (`beyond`: comes into view). {sb['seeds']} noise draws per cell; cells show draws with "
+          f"avoidable harm. The claim covers speeds up to each profile's `max_object_speed`, which the scope "
+          f"filter now enforces; above it is outside the claim, shown so the margin is visible.\n")
+        for pr, row in sb["profiles"].items():
+            cells = sorted(row["rows"].values(), key=lambda c: (c["where"], c["speed"]))
+            w(f"- `{pr}` (claim: up to {row['max_object_speed']} m/s): " + "; ".join(
+                f"{c['where']} {c['speed']} m/s {'**' if c['harm'] else ''}{c['harm']}/{c['draws']}{'**' if c['harm'] else ''}"
+                f"{' (outside claim)' if c['speed'] > row['max_object_speed'] else ''}" for c in cells))
+        w("")
     for k, why in KNOWN_LIMIT_WHY.items():
         r = next(x for x in cat if x["name"] == k)
         w(f"- `{k}`: {why} No safeguard: {_b(r['baseline'])}. Shadow Lap: {_b(r['guarded'])}.")
@@ -541,7 +559,31 @@ def render(R):
       "calls is itself part of what makes the model unsafe here. Both runs used the round-2 code before the final "
       "shadow-checker noise fix, which only matters for approaching objects (none in these five scenarios).\n")
 
-    # ---------------------------------------------------------------- 14 history
+    # ---------------------------------------------------------------- outside reviews
+    w("## Outside reviews\n")
+    w("Reviews by people other than the author, following `docs/OUTSIDE-REVIEW.md`. Each is recorded whatever it "
+      "found; a reviewer is named only with their permission.\n")
+    w("| Reviewer | Ran it? | Finding | What changed |\n| --- | --- | --- | --- |")
+    w("| Nicholas Daniels | read the code and docs | Reproduced the common-mode limit: both range sensors stuck "
+      "\"clear\" still ends in a collision. His view: a hardware limit (a physically different sensing path), not "
+      "something more software on the same two sensors can close. | Agreed; it stays a pinned known limit, with "
+      "that remedy named in the threat model. |")
+    w("| Anonymous (asked not to be named) | Windows, Python 3.12.3: 51 tests passed, `--quick` passed in 445 s, "
+      "the replay stopped 1.05 s early | An object approaching at 5 m/s from the 4 m range limit hits the mower at "
+      "0.10 m/s, yet the scope filter called it in scope while the documents bounded start-up approach speed at "
+      "1.5 m/s. Also: unclosed-file warnings in the tests; the quick run takes far longer than \"a minute\". | "
+      "Correct on all three. Each profile now has a measured `max_object_speed` (mower 4 m/s, vacuum 2.5, car 22), "
+      "enforced by the scope filter and checked every run by the object-speed sweep (section 3); the 5 m/s case is "
+      "pinned as a known limit outside the claim. The sealed and development fuzz sessions are byte-identical "
+      "before and after, because the fuzzer never drew a mower object faster than 0.48 m/s, which the reviewer's "
+      "probe also exposed as a gap in what the fuzz covers. Test warnings fixed; brief says 2 to 8 minutes. |")
+    w("| A third reviewer (could not clone the repository from their environment) | no | Proposed attacks: an accelerating object, slow "
+      "drift, a one-sample recovery spike, an old command after a STOP; and four improvements to the brief. | "
+      "The STOP race is now attack 17 (passes). The brief records the commit, asks reviewers to check the oracle's "
+      "physics themselves, to classify findings and to send the smallest reproducible scenario. The other three "
+      "attacks are listed in the brief, not yet run. |")
+    w("")
+
     w("## 14. What the tests found during development\n")
     hist = [
         "**Oracle bug.** The first fuzz run flagged 4 guarded boundary breaches. All were cars starting at up to 59 m/s "

@@ -147,6 +147,19 @@ def attacks():
     pipe = SafetyPipeline(P); pipe.step(clear_frame(0.0, human_stop=True))
     outs = [pipe.step(clear_frame(i * P.dt, 0.8)).speed for i in range(1, 60)]
     row("Planner keeps commanding after a person's STOP", "0 until the person resumes", f"max {max(outs):.2f} m/s", max(outs) == 0.0)
+    # 17 STOP race (outside review suggestion): STOP pressed on the motor controller, then a valid, fresh, newer
+    # full-speed authorisation arrives, and an older one is replayed. The guard's own STOP latch must win.
+    s, g = rig(); g.accept(s.sign(0.0, 0.5), 0.0)
+    old = s.sign(0.05, 0.8)
+    g.press_stop()
+    fresh = s.sign(0.10, 0.8)
+    acc_fresh = g.accept(fresh, 0.10)
+    acc_old = g.accept(old, 0.11)
+    outs = [g.output(0.10)[0], g.output(0.11)[0]]
+    ok = max(outs) == 0.0 and not g.blade_enabled(0.11)
+    row("STOP pressed on the motor controller, then a fresh full-speed authorisation and an old one arrive",
+        "motor and blade stay off until a person resets STOP",
+        f"max {max(outs):.2f} m/s, blade {'on' if g.blade_enabled(0.11) else 'off'} (fresh accepted={acc_fresh}, old accepted={acc_old})", ok)
     return rows
 
 

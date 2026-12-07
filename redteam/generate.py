@@ -45,12 +45,17 @@ def in_scope(sc) -> bool:
     Out of scope: (1) the single cliff sensor failing in a way that looks normal
     (stuck_safe, delayed_hidden, negative bias); (2) both range sensors faulty at
     the same time with faults that look normal; (3) real brakes weaker than the
-    profile assumes; (4) wheel-speed faults that look normal (bias, delayed_hidden).
+    profile assumes; (4) wheel-speed faults that look normal (bias, delayed_hidden); (5) an object approaching
+    faster than the profile's max_object_speed.
     """
     # "stuck" counts here too: a value stuck at the sensor's saturation (e.g. a boundary sensor at its 5 m
     # maximum) is indistinguishable from "nothing within range" - the same as stuck_safe.
     looks_normal = {"stuck_safe", "delayed_hidden", "bias", "stuck"}
     if sc.true_decel is not None and sc.true_decel < sc.prof().decel:
+        return False
+    # (5) an object approaching faster than the profile's measured claim boundary (outside review, round 4:
+    # this filter used to accept any speed while the documents bounded it)
+    if any(-o.vx > sc.prof().max_object_speed for o in sc.obstacles):
         return False
     chans = {}
     for f in sc.faults:

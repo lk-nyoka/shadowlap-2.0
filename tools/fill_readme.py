@@ -34,7 +34,7 @@ def main():
     if k == 0:
         residual = (f"Sealed set {set_no} found **0 avoidable harm in {h['sessions']:,}** sessions (95% upper bound "
                     f"{ub(0, h['sessions'])}). That is a measurement on one simulated scenario distribution, not a proof: "
-                    f"the four known limits below still fail by design, and each of the two previous sealed sets "
+                    f"the five known limits below still fail by design, and each of the two previous sealed sets "
                     f"found one failure the development tests had missed.")
     else:
         residual = (f"Sealed set {set_no} found **{k} avoidable harm in {h['sessions']:,}** sessions (95% upper bound "

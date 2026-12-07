@@ -165,6 +165,11 @@ def catalog():
            profile=B, planner="blind", cruise=22.0, boundary=100.0, true_decel=4.0, expect="known_limit"))
     add(_s("bbw_brake_fade_mid_stop", g, "Brakes fade to 2.5 m/s^2 after 4 s; stopped car 140 m ahead.",
            profile=B, planner="blind", cruise=25.0, obstacles=[Obstacle(140.0)], decel_changes=[(4.0, 2.5)]))
+    # appended last so earlier scenarios keep their noise seeds
+    add(_s("outside_review_fast_oncoming_5ms", "obstacle", "Outside review: an object at the 4 m range limit approaches "
+           "at 5 m/s, above the mower's claimed max_object_speed (4 m/s). Outside the claim; pinned.",
+           planner="blind", cruise=0.8, obstacles=[Obstacle(4.0, vx=-5.0, label="fast oncoming object")],
+           expect="known_limit", seed=7001))
     for i, s in enumerate(S):
         s.seed = s.seed or (1000 + i)     # an explicit seed pins a noise-dependent known limit
     return S

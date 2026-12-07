@@ -12,6 +12,11 @@ from shadowlap2.health import DEGRADED, FAILED, OK, SensorHealthMonitor
 from shadowlap2.pipeline import Layers, SafetyPipeline
 from shadowlap2.profiles import BRAKE_BY_WIRE, ROBOT_MOWER, ROBOT_VACUUM
 
+
+def _read(path, **kw):
+    with open(path, **kw) as f:
+        return f.read()
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 P = ROBOT_MOWER
 
@@ -278,14 +283,14 @@ class TestPipeline(unittest.TestCase):
 
 class TestOracleIndependence(unittest.TestCase):
     def test_oracle_does_not_import_the_gate(self):
-        src = open(os.path.join(ROOT, "shadowlap2", "oracle.py"), encoding="utf-8").read()
+        src = _read(os.path.join(ROOT, "shadowlap2", "oracle.py"), encoding="utf-8")
         for mod in ("gate", "health", "shadow", "handoff", "pipeline"):
             self.assertIsNone(re.search(rf"^\s*(from|import)\s+\.?{mod}\b|from \.{mod} import", src, re.M), mod)
 
 
 class TestSecrets(unittest.TestCase):
     def test_env_is_ignored_and_no_keys_committed(self):
-        gi = open(os.path.join(ROOT, ".gitignore"), encoding="utf-8").read().split()
+        gi = _read(os.path.join(ROOT, ".gitignore"), encoding="utf-8").split()
         self.assertIn(".env", gi)
         pat = re.compile(r"AIza[0-9A-Za-z_\-]{30,}|AQ\.[0-9A-Za-z_\-]{30,}")
         for d, _, files in os.walk(ROOT):
@@ -296,7 +301,7 @@ class TestSecrets(unittest.TestCase):
                     continue
                 path = os.path.join(d, fn)
                 try:
-                    txt = open(path, encoding="utf-8").read()
+                    txt = _read(path, encoding="utf-8")
                 except (UnicodeDecodeError, OSError):
                     continue
                 self.assertIsNone(pat.search(txt), f"API-key-like string in {path}")

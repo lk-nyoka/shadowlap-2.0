@@ -450,3 +450,39 @@ def catalog_robustness(n_seeds):
         out[nm] = {"expect": expect[nm], "draws": len(sp), "breaches": sum(1 for v in sp if v > 0),
                    "worst_mps": round(max(sp), 3)}
     return {"seeds_per_scenario": n_seeds, "first_seed": 20_000, "scenarios": out}
+
+
+def _boundary_one(args):
+    prof, where, v, seed = args
+    from shadowlap2.profiles import PROFILES
+    from shadowlap2.sim import Obstacle, Scenario
+    p = PROFILES[prof]
+    hi = p.sensors["range_a"].hi
+    sc = Scenario(name=f"boundary_{prof}_{where}_{v}", group="boundary", description="", profile=prof,
+                  planner="blind", cruise=min(p.v_max, 25.0), seed=seed,
+                  obstacles=[Obstacle(hi if where == "edge" else 2 * hi, vx=-v, label="approaching object")])
+    return prof, where, v, any(b.avoidable for b in judge(run(sc, forks=False)))
+
+
+def object_speed_boundary(n_seeds):
+    """How fast an approaching object can be before the gate fails, per profile (outside review, round 4).
+
+    A blind planner at cruise speed; one object starts at the range sensor's limit ("edge": in view at start-up,
+    no history) or twice that ("beyond": comes into view). Speeds from a quarter of the profile's claimed
+    max_object_speed to twice it. Every speed at or below the claim must give no avoidable harm in every draw.
+    """
+    from concurrent.futures import ProcessPoolExecutor
+    from shadowlap2.profiles import PROFILES
+    fr = (0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0)
+    items = [(pr, w, round(PROFILES[pr].max_object_speed * f, 3), 30_000 + k)
+             for pr in ("robot_mower", "robot_vacuum", "brake_by_wire") for w in ("edge", "beyond")
+             for f in fr for k in range(n_seeds)]
+    with ProcessPoolExecutor() as ex:
+        res = list(ex.map(_boundary_one, items, chunksize=8))
+    out = {}
+    for pr, w, v, bad in res:
+        row = out.setdefault(pr, {"max_object_speed": PROFILES[pr].max_object_speed, "rows": {}})
+        cell = row["rows"].setdefault(f"{w}@{v}", {"where": w, "speed": v, "draws": 0, "harm": 0})
+        cell["draws"] += 1
+        cell["harm"] += int(bad)
+    return {"seeds": n_seeds, "profiles": out}

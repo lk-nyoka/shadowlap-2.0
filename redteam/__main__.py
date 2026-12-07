@@ -22,7 +22,7 @@ import time
 
 from . import report
 from . import boundary_attacks
-from .run import (CONFIGS, catalog_robustness, anticipation_tradeoff, catalog_checks, cost_summary, fuzz_summary,
+from .run import (CONFIGS, catalog_robustness, object_speed_boundary, anticipation_tradeoff, catalog_checks, cost_summary, fuzz_summary,
                   handoff_timing, plant_mismatch, run_adversarial, run_catalog, run_cost, run_fuzz, run_mutants,
                   run_sweep)
 
@@ -59,6 +59,11 @@ def compute_problems(R):
     problems = catalog_checks(R["catalog"])
     fragile = [f"{k} ({v['breaches']}/{v['draws']})" for k, v in R.get("catalog_robust", {}).get("scenarios", {}).items()
                if v["expect"] == "safe" and v["breaches"]]
+    over = [f"{pr} {c['where']} {c['speed']} m/s ({c['harm']}/{c['draws']})"
+            for pr, row in R.get("speed_boundary", {}).get("profiles", {}).items() for c in row["rows"].values()
+            if c["speed"] <= row["max_object_speed"] and c["harm"]]
+    if over:
+        problems.append(f"avoidable harm from objects within the claimed max_object_speed: {over}")
     if fragile:
         problems.append(f"in-scope catalog scenarios breach under other sensor-noise draws: {fragile}")
     if R["fuzz"]["guarded"]["sessions_with_avoidable_breach"]:
@@ -134,6 +139,9 @@ def main(argv=None):
     nrob = 5 if a.quick else 50
     step(f"catalog robustness: every in-scope and known-limit scenario under {nrob} sensor-noise draws")
     R["catalog_robust"] = catalog_robustness(nrob)
+    nb = 3 if a.quick else 20
+    step(f"object-speed boundary: approaching objects up to twice each profile's claimed max, {nb} draws each")
+    R["speed_boundary"] = object_speed_boundary(nb)
     step(f"fuzz: {n['fuzz']} in-scope sessions, guarded and baseline")
     fz = run_fuzz(n["fuzz"], "in", ("guarded", "baseline"))
     R["fuzz"] = fuzz_summary(fz, ("guarded", "baseline"))

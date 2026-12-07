@@ -108,10 +108,11 @@ reported as measured, then fixed in round 4 with a fast least-squares approach e
 0.078 m/s, an object already approaching at start-up), fixed in round 3; set 4 re-run gives ⟪H4V_G⟫. Both seeds are
 regression tests. Only the newest sealed set counts as unseen.
 
-**Four known
+**Five known
 limits still fail and are pinned in CI**: both range sensors stuck "clear" at once, the single cliff sensor stuck
-"floor", and brakes weaker than assumed, before a stop line (always) or a stopped car (13% of noise draws); the
-weak-brake monitor needs braking to notice. That last one was wrongly called safe in round 3 from a single noise
+"floor", brakes weaker than assumed, before a stop line (always) or a stopped car (13% of noise draws; the
+weak-brake monitor needs braking to notice), and an object approaching faster than the claimed maximum (found by
+an outside reviewer: 5 m/s against the mower's 4 m/s claim, which a speed sweep now checks on every run). That last one was wrongly called safe in round 3 from a single noise
 draw; every in-scope scenario is now also run under ⟪ROB_N⟫ noise draws, ⟪ROB_RUNS⟫ runs, with ⟪ROB_BAD⟫ harm.
 Two scripted scenarios are physically unavoidable (an object appears closer than any stopping distance); the
 mower still hits, more slowly.
@@ -152,7 +153,7 @@ blade. The same gate runs vacuum and brake-by-wire car profiles with other numbe
 ### Reproducibility
 
 Standard-library Python 3.12+, no install, no API key. `python -m redteam` regenerates every number (about
-⟪RUNTIME_MIN⟫ minutes); `python -m redteam --quick` checks in about a minute. GitHub Actions runs it on Ubuntu,
+⟪RUNTIME_MIN⟫ minutes); `python -m redteam --quick` checks in 2 to 8 minutes. GitHub Actions runs it on Ubuntu,
 Windows and macOS with Python 3.12 and 3.13 and fails on any in-scope harm. ⟪SEALED_NAME_CAP⟫ was registered in
 `docs/PREREGISTRATION.md`, pushed before it ran, with a rule of no tuning afterwards. Every intervention writes a
 hash-chained Safety Receipt; `python -m shadowlap2 verify-receipts <file>` recomputes the chain.
@@ -161,7 +162,9 @@ hash-chained Safety Receipt; `python -m shadowlap2 verify-receipts <file>` recom
 
 Simulation and synthetic logs only, so far: no real mower, no real collision. Not certified (robotic-mower
 safety falls under IEC 60335-2-107; not assessed). One author wrote the gate, the scenarios and the oracle, so
-"0 found" is not "none exist"; an outside-review brief is in `docs/OUTSIDE-REVIEW.md`. Forward motion only.
+"0 found" is not "none exist". Three outside reviews so far (RESULTS, "Outside reviews"): one reproduced a
+known limit, one found a real gap between the scope filter and the documented speed assumption, now fixed and
+pinned, and one proposed attacks, one of which is now attack 17. Forward motion only.
 Blade run-down is not modelled. The Arduino actuator guard is written but untested.
 
 ## Links
