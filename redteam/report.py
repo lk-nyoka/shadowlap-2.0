@@ -4,7 +4,7 @@ from shadowlap2.profiles import get_profile
 LAYERS = ["health", "boundary", "shadow", "handoff", "override"]
 PNAME = {"robot_mower": "mower", "robot_vacuum": "vacuum", "brake_by_wire": "brake-by-wire car"}
 KNOWN_LIMIT_WHY = {
-    "outside_review_fast_oncoming_5ms": "Found by an outside reviewer: an object at the mower's 4 m range limit "
+    "outside_review_fast_oncoming_5ms": "Found by a reviewer (a friend of the author): an object at the mower's 4 m range limit "
     "approaching at 5 m/s, the mower already at 0.8 m/s. With no history, the gate's start-up assumption is "
     "1.5 m/s; it clamps at 0.30 s and vetoes at 0.55 s, but the mower still touches it at about 0.1 m/s. The scope "
     "filter used to accept this; the claim is now bounded by a measured `max_object_speed` (4 m/s for the mower, "
@@ -292,7 +292,7 @@ def render(R):
           + ". This check exists because round 3 called `bbw_wet_road_demand_not_met` safe from a single draw.\n")
     sb = R.get("speed_boundary")
     if sb:
-        w(f"**How fast an approaching object can be (outside review, round 4).** A blind planner at cruise speed, "
+        w(f"**How fast an approaching object can be (found by a reviewer, round 4).** A blind planner at cruise speed, "
           f"one object approaching from the range sensor's limit (`edge`: in view at start-up, no history) or from "
           f"twice that (`beyond`: comes into view). {sb['seeds']} noise draws per cell; cells show draws with "
           f"avoidable harm. The claim covers speeds up to each profile's `max_object_speed`, which the scope "
@@ -560,15 +560,15 @@ def render(R):
       "shadow-checker noise fix, which only matters for approaching objects (none in these five scenarios).\n")
 
     # ---------------------------------------------------------------- outside reviews
-    w("## Outside reviews\n")
-    w("Reviews by people other than the author, following `docs/OUTSIDE-REVIEW.md`. Each is recorded whatever it "
-      "found; a reviewer is named only with their permission.\n")
+    w("## Reviews by friends\n")
+    w("Reviews by friends of the author who followed `docs/OUTSIDE-REVIEW.md`. None asked to be named, and some may "
+      "have used AI assistants, so these are not independent expert reviews. Each is recorded whatever it found.\n")
     w("| Reviewer | Ran it? | Finding | What changed |\n| --- | --- | --- | --- |")
-    w("| Nicholas Daniels | read the code and docs | Reproduced the common-mode limit: both range sensors stuck "
-      "\"clear\" still ends in a collision. His view: a hardware limit (a physically different sensing path), not "
+    w("| Reviewer 1 | read the code and docs | Reproduced the common-mode limit: both range sensors stuck "
+      "\"clear\" still ends in a collision. Their view: a hardware limit (a physically different sensing path), not "
       "something more software on the same two sensors can close. | Agreed; it stays a pinned known limit, with "
       "that remedy named in the threat model. |")
-    w("| Anonymous (asked not to be named) | Windows, Python 3.12.3: 51 tests passed, `--quick` passed in 445 s, "
+    w("| Reviewer 2 | Windows, Python 3.12.3: 51 tests passed, `--quick` passed in 445 s, "
       "the replay stopped 1.05 s early | An object approaching at 5 m/s from the 4 m range limit hits the mower at "
       "0.10 m/s, yet the scope filter called it in scope while the documents bounded start-up approach speed at "
       "1.5 m/s. Also: unclosed-file warnings in the tests; the quick run takes far longer than \"a minute\". | "
@@ -577,12 +577,12 @@ def render(R):
       "pinned as a known limit outside the claim. The sealed and development fuzz sessions are byte-identical "
       "before and after, because the fuzzer never drew a mower object faster than 0.48 m/s, which the reviewer's "
       "probe also exposed as a gap in what the fuzz covers. Test warnings fixed; brief says 2 to 8 minutes. |")
-    w("| A third reviewer (could not clone the repository from their environment) | no | Proposed attacks: an accelerating object, slow "
+    w("| Reviewer 3 | no (could not clone the repository from their environment) | Proposed attacks: an accelerating object, slow "
       "drift, a one-sample recovery spike, an old command after a STOP; and four improvements to the brief. | "
       "The STOP race is now attack 17 (passes). The brief records the commit, asks reviewers to check the oracle's "
       "physics themselves, to classify findings and to send the smallest reproducible scenario. The other three "
       "attacks are listed in the brief, not yet run. |")
-    w("| A fourth reviewer (not named) | Windows, Python 3.12.3: 51 tests passed, `--quick` passed, the replay "
+    w("| Reviewer 4 (ran on the author's laptop) | Windows, Python 3.12.3: 51 tests passed, `--quick` passed, the replay "
       "stopped early | Four scenarios with fault kinds the catalog never used: one range sensor drifting slowly "
       "wrong, both drifting together (outside the claim), a planner riding just above the gate's limit while a "
       "sensor drifts, and a sensor spiking to its limits on half its samples. 300 noise draws each: Shadow Lap 0 "

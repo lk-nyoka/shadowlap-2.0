@@ -112,7 +112,7 @@ regression tests. Only the newest sealed set counts as unseen.
 limits still fail and are pinned in CI**: both range sensors stuck "clear" at once, the single cliff sensor stuck
 "floor", brakes weaker than assumed, before a stop line (always) or a stopped car (13% of noise draws; the
 weak-brake monitor needs braking to notice), and an object approaching faster than the claimed maximum (found by
-an outside reviewer: 5 m/s against the mower's 4 m/s claim, which a speed sweep now checks on every run). That last one was wrongly called safe in round 3 from a single noise
+a reviewer: 5 m/s against the mower's 4 m/s claim, which a speed sweep now checks on every run). That last one was wrongly called safe in round 3 from a single noise
 draw; every in-scope scenario is now also run under ⟪ROB_N⟫ noise draws, ⟪ROB_RUNS⟫ runs, with ⟪ROB_BAD⟫ harm.
 Two scripted scenarios are physically unavoidable (an object appears closer than any stopping distance); the
 mower still hits, more slowly.
@@ -162,7 +162,8 @@ hash-chained Safety Receipt; `python -m shadowlap2 verify-receipts <file>` recom
 
 Simulation and synthetic logs only, so far: no real mower, no real collision. Not certified (robotic-mower
 safety falls under IEC 60335-2-107; not assessed). One author wrote the gate, the scenarios and the oracle, so
-"0 found" is not "none exist". Four outside reviews so far (RESULTS, "Outside reviews"): one reproduced a
+"0 found" is not "none exist". Four reviews by friends so far, unnamed and possibly AI-assisted, so not independent expert review
+(RESULTS, "Reviews by friends"): one reproduced a
 known limit, one found a real gap between the scope filter and the documented speed assumption, now fixed and
 pinned, one proposed attacks (one is now attack 17), and one ran 1,200 drift and spike runs without breaking it. Forward motion only.
 Blade run-down is not modelled. The Arduino actuator guard is written but untested.

@@ -197,8 +197,8 @@ guard.accept(signer.sign(t, d.speed), t)      # shadowlap2.actuator: the only pa
   controller and a switch. Unlike a control-barrier-function filter it uses a closed-form stopping envelope plus
   sensor-health and shadow cross-checks and an explicit handoff. It is far simpler than RSS for cars.
   Robotic-mower product safety falls under IEC 60335-2-107; nothing here has been assessed against it.
-- **Limits.** Simulation and synthetic logs only, so far. Same author for gate, tests and oracle; four outside
-  reviews so far, recorded in RESULTS, one of which found a scope gap that is now fixed and pinned.
+- **Limits.** Simulation and synthetic logs only, so far. Same author for gate, tests and oracle; four reviews by
+  friends so far (unnamed, possibly AI-assisted), recorded in RESULTS, one of which found a scope gap now fixed.
   Forward motion only: no turning, side impacts or slopes, and blade run-down after cut-off is not modelled.
   Five pinned known limits: both range sensors stuck "clear", the single cliff sensor stuck "floor", brakes
   weaker than assumed before a stop line (always) or a stopped car (13% of noise draws; the weak-brake monitor

@@ -99,7 +99,7 @@ Each is checked on every CI run.
 4. **The simulator is simple.** Point-mass kinematics, constant braking, Gaussian sensor noise. Real
    sensors fail in correlated, messier ways.
 5. **Common-mode sensor failure is not detected.** If both range sensors fail "all clear" together, nothing
-   in this design notices (`mower_both_ranges_stuck_clear`). An outside reviewer reproduced this and called it a
+   in this design notices (`mower_both_ranges_stuck_clear`). A reviewer (a friend of the author) reproduced this and called it a
    hardware limit, which we agree with: closing it needs a physically different sensing path (a contact bumper,
    a camera or a sensor of another type and mounting), not another software check on the same two sensors.
    The recalled sensor failed mechanically (its mounting shaft), so two of the same sensor on the same
