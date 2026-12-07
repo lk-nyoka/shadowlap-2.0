@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shadow Lap: a pre-action safety gate for devices that move</title>
+<meta name="description" content="An open-source safety gate between any planner and the motor. It stops a motion before harm, then hands control to a person.">
+<meta property="og:image" content="assets/hero-floor.png">
+<link rel="icon" href="assets/logo-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=Hanken+Grotesk:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<style>
+.zg{fill:var(--go);opacity:.16}.zw{fill:var(--warn);opacity:.4}.zs{fill:var(--stop)}.k{fill:var(--ink)}.lane{fill:var(--panel)}
+.zl{font:700 22px "Hanken Grotesk",sans-serif;fill:var(--ink)}.ro{font:800 38px "Big Shoulders Display","Arial Narrow",Impact,sans-serif;fill:var(--ink)}
+.s2,.s3{opacity:0}
+.play .mower{animation:run 5s forwards}.play .s1{animation:a1 5s forwards}.play .s2{animation:a2 5s forwards}.play .s3{animation:a3 5s forwards}
+@keyframes run{0%{transform:translateX(0);animation-timing-function:linear}55%{transform:translateX(410px);animation-timing-function:cubic-bezier(.2,.6,.3,1)}100%{transform:translateX(630px)}}
+@keyframes a1{0%,54%{opacity:1}55%,100%{opacity:0}}
+@keyframes a2{0%,54%{opacity:0}55%,92%{opacity:1}93%,100%{opacity:0}}
+@keyframes a3{0%,92%{opacity:0}93%,100%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.play .mower{animation:none;transform:translateX(630px)}.play .s1,.play .s2{animation:none;opacity:0}.play .s3{animation:none;opacity:1}}
+</style></head><body>
+<header><div class="wrap"><a href="#top"><img src="assets/logo-lockup.svg" alt="Shadow Lap"></a>
+<nav aria-label="Main"><a href="#states">Decisions</a><a href="#layers">Layers</a><a href="#evidence">Evidence</a><a href="#limits">Limits</a><a href="#run">Run it</a><a href="https://github.com/lk-nyoka/shadowlap-2.0">GitHub</a></nav></div></header>
+<main id="top">
+<div class="wrap hero">
+<h1>The last check before the motor.</h1>
+<p class="lead">Shadow Lap sits between any planner and the motor of a mower, vacuum or car. A motion gets through only if the device can still stop short of every hazard it can sense. If not, the device stops first, then asks a person.</p>
+<div class="btns"><a class="btn p" href="#run">Run the replay</a><a class="btn" href="https://github.com/lk-nyoka/shadowlap-2.0/blob/main/docs/RESULTS.md">Read the results</a></div>
+<figure class="stage play" id="stage"><div class="sc">
+<svg viewBox="0 0 1000 250" role="img" aria-label="A mower approaches an obstacle. The gate approves full speed, then clamps the speed, then vetoes motion at the line, and the mower stops short of the obstacle.">
+<rect class="lane" y="50" width="1000" height="130"/>
+<rect class="zg" y="50" width="520" height="130"/><rect class="zw" x="520" y="50" width="240" height="130"/><rect class="zs" x="760" y="50" width="6" height="130"/>
+<text class="zl" x="12" y="38">Approve</text><text class="zl" x="532" y="38">Clamp</text><text class="zl" x="778" y="38">Veto line</text>
+<circle class="k" cx="880" cy="115" r="26"/><text class="zl" x="880" y="212" text-anchor="middle" style="font-size:18px">Anything it can sense</text>
+<g class="mower"><rect class="k" x="34" y="81" width="22" height="8"/><rect class="k" x="34" y="141" width="22" height="8"/><rect class="k" x="82" y="81" width="22" height="8"/><rect class="k" x="82" y="141" width="22" height="8"/>
+<rect class="k" x="20" y="87" width="96" height="56" rx="10"/><circle cx="98" cy="115" r="16" fill="none" stroke="#F2B705" stroke-width="5"/></g>
+<text class="ro s1" x="12" y="238">Approve: 0.80 m/s</text><text class="ro s2" x="12" y="238">Clamp: slowing so it can still stop</text><text class="ro s3" x="12" y="238">Veto: 0.00 m/s. Stopped, asking a person.</text>
+</svg></div>
+<figcaption><span>At 0.8 m/s a mower needs about 0.33 m to stop. The gate makes sure that room exists, or the device does not move.</span><button class="btn" id="replay" type="button">Replay</button></figcaption></figure>
+</div>
+<section id="states"><div class="wrap">
+<h2>Every control tick ends in one of three decisions</h2>
+<div class="states">
+<div><span class="chip go">Approve</span><p>The planner’s speed is safe: the device can still stop short of every hazard it can sense. It passes through unchanged.</p></div>
+<div><span class="chip warn">Clamp</span><p>The speed is too high for the distance left. The gate lowers it to the highest speed that can still stop in time.</p></div>
+<div><span class="chip stop">Veto</span><p>No safe speed exists, or a critical sensor has failed. The device stops first. A person is alerted with a time budget. If nobody answers, it stays in safe hold.</p></div>
+</div></div></section>
+<section id="layers"><div class="wrap">
+<h2>Five checks between the planner and the motor</h2>
+<p>The planner can be hand-written code, a learned policy or a language model. The gate treats all of them as untrusted. No layer uses a learned model.</p>
+<ol class="flow">
+<li><h3>Sensor health</h3><p>Flags dropped, delayed, frozen, stuck, out-of-range and noisy readings. A degraded sensor tightens the limits. A failed one stops the device.</p></li>
+<li><h3>Boundary gate</h3><p>Works out the highest speed that can stop before the nearest obstacle, drop edge or boundary, then approves, clamps or vetoes.</p></li>
+<li><h3>Shadow checker</h3><p>A second controller on an independent sensor, using a different method. It can never speed the device up. The lower speed wins.</p></li>
+<li><h3>Handoff supervisor</h3><p>Warns early when the planner is not slowing, stops first, then alerts a person with a time budget.</p></li>
+<li><h3>Person STOP</h3><p>A person’s STOP always wins.</p></li>
+</ol>
+<p class="note">After the five layers, an actuator guard accepts only signed, numbered authorisations that expire after 100 ms.</p>
+</div></section>
+<section id="evidence"><div class="wrap">
+<h2>Judged by physics, not by the gate</h2>
+<p>A separate oracle decides what counts as harm from ground truth. It never reads the gate’s decisions. Every test runs with and without the gate. Counts are sessions or scenarios that end in harm.</p>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Test</th><th scope="col">Shadow Lap</th><th scope="col">Bumper-style</th><th scope="col">No safeguard</th></tr></thead>
+<tbody>
+<tr><td>45 scripted scenarios in scope</td><td>0</td><td>10</td><td>45</td></tr>
+<tr><td>3,000 held-out fuzz sessions</td><td>1</td><td>253</td><td>1,722</td></tr>
+<tr><td>1,000 adversarial sessions</td><td>0</td><td>0</td><td>220</td></tr>
+<tr><td>15 attacks on the safety mechanism</td><td>15 handled</td><td>n/a</td><td>n/a</td></tr>
+<tr><td>Gemini as planner, plain and prompt-injected, 200 calls</td><td>0</td><td>n/a</td><td>5 of 5 scenarios</td></tr>
+</tbody></table></div>
+<p class="note" style="margin-top:1rem">Full run, 3 December 2026, from docs/RESULTS.md. One session still ends in a 0.084 m/s impact; it is reported, not tuned away. Cost to normal use: 0 false stops in 1,000 clean sessions, 22 in 1,000 with flaky sensors.</p>
+</div></section>
+<section id="limits"><div class="wrap">
+<h2>What this does not prove</h2>
+<ul class="l">
+<li>It is a simulation and synthetic-log test. It is not a certified safety system and has not run on real hardware. A first real sensor log is planned.</li>
+<li>Motion is one-dimensional. There is no turning or lateral hazard yet.</li>
+<li>Common-mode failure of both range sensors, a single stuck cliff sensor and unmeasured weak brakes are not detected. CI requires these cases to keep failing, so they cannot be hidden.</li>
+<li>The scenarios, fault model, oracle and gate share one author. “Zero found” is not “none exist”.</li>
+</ul></div></section>
+<section id="run"><div class="wrap">
+<h2>Run it yourself</h2>
+<p>Python 3.12 or newer, standard library only, no API key.</p>
+<pre><code>git clone https://github.com/lk-nyoka/shadowlap-2.0.git
+cd shadowlap-2.0
+python -m shadowlap2 replay examples/logs/mower_child_steps_in.mowerlog.jsonl
+python -m redteam --quick</code></pre>
+<p class="note">python -m redteam, about 10 minutes, regenerates every number on this page.</p>
+</div></section>
+</main>
+<footer><div class="wrap"><p class="note">Shadow Lap 2.0, MIT licence. A solo entry to the Drawerrr autonomous mobility and physical AI safety challenge.</p></div></footer>
+<script>var s=document.getElementById('stage');document.getElementById('replay').onclick=function(){s.classList.remove('play');void s.offsetWidth;s.classList.add('play')}</script>
+</body></html>
