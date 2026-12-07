@@ -9,3 +9,6 @@ results/results-quick.json
 video/exports/scenes/
 video/exports/frames/
 video/assets/audio/*.wav
+build/
+*.egg-info/
+dist/
