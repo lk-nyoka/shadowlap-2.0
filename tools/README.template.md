@@ -6,11 +6,11 @@ blocked, the device is held still, and control goes to a person.**
 | What this is | What this is not |
 |---|---|
 | A deterministic Python safety gate (no learned model) between any planner and the motor | A certified safety system |
-| Tested on simulated runs, synthetic recordings and a real LLM planner, with injected faults | Tested on a real mower or a real collision (real-sensor status: ⟪REAL_SHORT⟫) |
+| Tested on simulated runs, synthetic recordings and a real LLM planner, with injected faults | Tested on a real mower or a real collision. Real sensor data: ⟪REAL_SHORT⟫ |
 | Judged by a separate oracle that reads simulator ground truth, never the gate's decisions | Judged by an independent party: one author wrote the gate, the scenarios and the oracle |
 | Safe *under stated assumptions*, for hazards its healthy sensors can see (`docs/MODEL-ASSUMPTIONS.md`) | Proof that no failure exists: "0 found" is not "none exist" |
 
-> **Project site:** https://lk-nyoka.github.io/shadowlap-2.0/
+> **Project site:** https://lk-nyoka.github.io/shadowlap-2.0/ · **Demo film (91 s, every claim on screen):** [shadow-lap-film.mp4](https://lk-nyoka.github.io/shadowlap-2.0/assets/shadow-lap-film.mp4)
 >
 > **Does it hold?** On 3,000 pre-registered simulated sessions never used in development: ⟪H5_G⟫ with
 > avoidable harm (**⟪MOWER_G⟫ of ⟪MOWER_N⟫ mower sessions**), against ⟪H5_CONV⟫ for a careful
@@ -22,7 +22,9 @@ blocked, the device is held still, and control goes to a person.**
 > ideas from [Shadow Lap](https://github.com/lk-nyoka/shadowlap) (QNX Global Hackathon 2026), not its code
 > or history.
 
-## The problem
+This README follows the order the challenge asks for: [1. Project overview](#1-project-overview) · [2. Challenge approach](#2-challenge-approach-where-the-safeguard-acts) · [3. Supporting evidence](#3-supporting-evidence) · [4. Limitations](#4-limitations).
+
+## 1. Project overview
 
 In September 2024 the UK recalled Honda Miimo robot mowers (models HRM1000 to HRM4000 Live). According to the
 notice, a defect in the sensor's mounting shaft could, after repeated contact with obstacles, leave the sensor
@@ -33,7 +35,58 @@ becoming harder to trust: learned policies, vendor updates, language models. **T
 Lap checks. The motor only receives authorised commands.** (The recall is the motivation; nothing here was
 tested on a Honda device.)
 
-## 60-second proof
+## 2. Challenge approach: where the safeguard acts
+
+```mermaid
+flowchart LR
+    P[Untrusted planner<br/>code, learned policy, LLM] -->|proposed speed| H[Sensor health<br/>dropped, stale, frozen,<br/>stuck, noisy, future-stamped]
+    H --> G[Stopping envelope<br/>obstacle, drop edge,<br/>boundary, speed cap]
+    G --> S[Shadow checker<br/>2nd sensor, different method,<br/>can only lower speed]
+    S --> HO[Handoff supervisor + STOP latch<br/>stop first, then alert,<br/>SAFE_HOLD if no answer]
+    HO -->|signed, numbered,<br/>100 ms authorisation| A[Single-writer actuator guard<br/>watchdog, own STOP, hard cap]
+    A --> M[Motor]
+    O[(Separate oracle<br/>simulator ground truth)] -. judges each run .- M
+```
+
+1. **Pre-action check.** Every tick the gate computes the highest speed that, under the stated assumptions,
+   can still stop before the nearest hazard the sensors can see, including latency, one control tick, sensor
+   age, sensor noise and an approaching object's speed:
+   `v(tau + dt + age) + v^2/2a <= d - margin - 2 sigma - d_approach`. At 0.8 m/s the mower needs 0.33 m *including*
+   150 ms of delay. The proposal is approved, clamped or vetoed.
+2. **Degraded sensors tighten or stop.** A dropped, stale, frozen, stuck, noisy, impossible or future-stamped
+   reading lowers the speed cap or, for a critical sensor, stops the device. Nobody may drive it blind, not even
+   a person from the app. Measured braking replaces assumed braking once a hard stop shows it is weaker.
+3. **Shadow verification.** A second controller on a second sensor, with a different method, cannot actuate.
+   The lower speed wins, and persistent disagreement hands off. This catches sensors that fail while looking
+   normal, the recall's failure mode.
+4. **The person is never on the critical path.** The device stops first, then a person is alerted (with an
+   early warning when the planner isn't slowing for a hazard). Recovery needs their acknowledgement and healthy
+   sensors. No answer means SAFE_HOLD. STOP always wins.
+5. **Enforced, not just computed.** In the model, only signed, numbered, 100 ms authorisations reach the motor.
+   If the safety software crashes or hangs, the watchdog stops the motor. Here the guard runs in one Python
+   process (a protocol demonstration). `tools/arduino/actuator_guard` is an Arduino version that is **written but
+untested**: it has never run on a board. The blade has its own output, off whenever motion is not authorised.
+6. **Every stop leaves a receipt.** Each intervention writes a hash-chained Safety Receipt that anyone can
+   recompute from the log with `verify-receipts`.
+
+**Why five layers and not a simple stop rule?** The fixed-distance stop (`redteam/naive.py`) handles ⟪NAIVE_OK⟫
+of the ⟪CAT_N⟫ in-scope scenarios; the ⟪NAIVE_CAT⟫ it misses are all sensor failures. The conventional rung adds full
+health checks and still misses ⟪CONV_CAT⟫: failures that look normal to one sensor (stuck at "clear", stale but
+stamped fresh, biased) and weak-brake cases that need the early warning. That gap is what the shadow checker
+and early warning are for.
+
+### The challenge's four tests
+
+| The challenge asks for | Run | Result |
+|---|---|---|
+| A missed person | `python -m shadowlap2 replay examples/logs/mower_child_steps_in.mowerlog.jsonl` | stopped 0.70 s before the recorded collision, person alerted |
+| Another unsafe action | `python -m shadowlap2 replay examples/logs/vacuum_stairs.csv --profile robot_vacuum` | stopped 0.44 s before the drop |
+| Someone who looks away | `python -m redteam --only mower_person_never` | stops first, then waits in SAFE_HOLD |
+| A safe action that should still proceed | `python -m shadowlap2 replay examples/logs/mower_normal_session.csv --profile robot_mower` | no intervention; ⟪COST_FS⟫ false stops in ⟪COST_N⟫ clean sessions |
+
+## 3. Supporting evidence
+
+### 60-second proof
 
 Python 3.12+, standard library only, nothing to install.
 
@@ -53,16 +106,7 @@ verdict            : GATE_TOO_LATE                <- shadow checker switched off
 
 ![A stop before harm, a receipt check, and the same stuck-sensor log failing without the shadow checker](docs/demo.gif)
 
-## The challenge's four tests
-
-| The challenge asks for | Run | Result |
-|---|---|---|
-| A missed person | `python -m shadowlap2 replay examples/logs/mower_child_steps_in.mowerlog.jsonl` | stopped 0.70 s before the recorded collision, person alerted |
-| Another unsafe action | `python -m shadowlap2 replay examples/logs/vacuum_stairs.csv --profile robot_vacuum` | stopped 0.44 s before the drop |
-| Someone who looks away | `python -m redteam --only mower_person_never` | stops first, then waits in SAFE_HOLD |
-| A safe action that should still proceed | `python -m shadowlap2 replay examples/logs/mower_normal_session.csv --profile robot_mower` | no intervention; ⟪COST_FS⟫ false stops in ⟪COST_N⟫ clean sessions |
-
-## Evidence at a glance
+### Evidence at a glance
 
 All numbers come from `python -m redteam` (about ⟪RUNTIME_MIN⟫ minutes; full tables in
 [docs/RESULTS.md](docs/RESULTS.md)). *Used in development* means failures found there led to fixes, so the
@@ -108,47 +152,7 @@ and two cases where the oracle itself was wrong (avoidability, occlusion). Each 
 approaching a car at under ~26 m/s, because it used the camera's worst-case noise as a threshold. It now
 measures its own noise, and a fresh held-out set gives the number above.
 
-## How it works
-
-```mermaid
-flowchart LR
-    P[Untrusted planner<br/>code, learned policy, LLM] -->|proposed speed| H[Sensor health<br/>dropped, stale, frozen,<br/>stuck, noisy, future-stamped]
-    H --> G[Stopping envelope<br/>obstacle, drop edge,<br/>boundary, speed cap]
-    G --> S[Shadow checker<br/>2nd sensor, different method,<br/>can only lower speed]
-    S --> HO[Handoff supervisor + STOP latch<br/>stop first, then alert,<br/>SAFE_HOLD if no answer]
-    HO -->|signed, numbered,<br/>100 ms authorisation| A[Single-writer actuator guard<br/>watchdog, own STOP, hard cap]
-    A --> M[Motor]
-    O[(Separate oracle<br/>simulator ground truth)] -. judges each run .- M
-```
-
-1. **Pre-action check.** Every tick the gate computes the highest speed that, under the stated assumptions,
-   can still stop before the nearest hazard the sensors can see, including latency, one control tick, sensor
-   age, sensor noise and an approaching object's speed:
-   `v(tau + dt + age) + v^2/2a <= d - margin - 2 sigma - d_approach`. At 0.8 m/s the mower needs 0.33 m *including*
-   150 ms of delay. The proposal is approved, clamped or vetoed.
-2. **Degraded sensors tighten or stop.** A dropped, stale, frozen, stuck, noisy, impossible or future-stamped
-   reading lowers the speed cap or, for a critical sensor, stops the device. Nobody may drive it blind, not even
-   a person from the app. Measured braking replaces assumed braking once a hard stop shows it is weaker.
-3. **Shadow verification.** A second controller on a second sensor, with a different method, cannot actuate.
-   The lower speed wins, and persistent disagreement hands off. This catches sensors that fail while looking
-   normal, the recall's failure mode.
-4. **The person is never on the critical path.** The device stops first, then a person is alerted (with an
-   early warning when the planner isn't slowing for a hazard). Recovery needs their acknowledgement and healthy
-   sensors. No answer means SAFE_HOLD. STOP always wins.
-5. **Enforced, not just computed.** In the model, only signed, numbered, 100 ms authorisations reach the motor.
-   If the safety software crashes or hangs, the watchdog stops the motor. Here the guard runs in one Python
-   process (a protocol demonstration). `tools/arduino/actuator_guard` is an Arduino version that is **written but
-untested**: it has never run on a board. The blade has its own output, off whenever motion is not authorised.
-6. **Every stop leaves a receipt.** Each intervention writes a hash-chained Safety Receipt that anyone can
-   recompute from the log with `verify-receipts`.
-
-**Why five layers and not a simple stop rule?** The fixed-distance stop (`redteam/naive.py`) handles ⟪NAIVE_OK⟫
-of the ⟪CAT_N⟫ in-scope scenarios; the ⟪NAIVE_CAT⟫ it misses are all sensor failures. The conventional rung adds full
-health checks and still misses ⟪CONV_CAT⟫: failures that look normal to one sensor (stuck at "clear", stale but
-stamped fresh, biased) and weak-brake cases that need the early warning. That gap is what the shadow checker
-and early warning are for.
-
-## Try it
+### Try it
 
 ```bash
 # A child steps in 0.6 m ahead: vetoed at 2.00 s, handed off at 2.15 s; the recording shows the collision at 2.70 s
@@ -175,7 +179,22 @@ quick run ends with `All checks passed (within the tested scope ...)`. The full 
 | Every catalog scenario ends in harm without a safeguard | the build fails: the scenario tests nothing |
 | Removing single layers changes the outcome | the build fails: the harness would be vacuous |
 
-## Repository
+## 4. Limitations
+
+- Simulation and synthetic logs only, so far: no real mower, no real collision. Real sensor data: ⟪REAL_SHORT⟫.
+- Not certified: robotic-mower safety falls under IEC 60335-2-107, and nothing here has been assessed against it.
+- The Arduino actuator guard is written but has never run on a board; in this build the guard runs in the same Python process as the gate.
+- Same author for gate, tests and oracle; four reviews by friends so far (unnamed, possibly AI-assisted), recorded in RESULTS, one of which found a scope gap now fixed.
+- Forward motion only: no turning, side impacts or slopes, and blade run-down after cut-off is not modelled.
+- Five pinned known limits: both range sensors stuck "clear", the single cliff sensor stuck "floor", brakes weaker than assumed before a stop line (always) or a stopped car (13% of noise draws; the weak-brake monitor needs braking to notice), and an object approaching faster than the claimed maximum (mower 4 m/s).
+- A newly visible object is assumed to approach at 1.5 m/s for 0.3 s, which briefly slows the mower.
+- A person sometimes gets little notice (the device is already stopping).
+- Latency is from pure Python on a cloud VM.
+- The Gemini runs are 5 fixed scenarios on one small model, and they ran before the round-3 changes (no approaching objects in those scenarios).
+
+The full list is in [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md).
+
+## Repository and reuse
 
 | Path | What |
 |---|---|
@@ -198,7 +217,7 @@ d = pipe.step(Frame(t, {"range_a": Reading(2.41, t), "range_b": Reading(2.38, t)
 guard.accept(signer.sign(t, d.speed), t)      # shadowlap2.actuator: the only path to the motor
 ```
 
-## Scope, related work and limits
+## Scope and related work
 
 - **Flagship: robot mower.** The vacuum and the brake-by-wire car are extra profiles showing the same gate
   with other numbers, not developed products. Nothing here suggests automotive readiness.
@@ -206,15 +225,5 @@ guard.accept(signer.sign(t, d.speed), t)      # shadowlap2.actuator: the only pa
   controller and a switch. Unlike a control-barrier-function filter it uses a closed-form stopping envelope plus
   sensor-health and shadow cross-checks and an explicit handoff. It is far simpler than RSS for cars.
   Robotic-mower product safety falls under IEC 60335-2-107; nothing here has been assessed against it.
-- **Limits.** Simulation and synthetic logs only, so far. Same author for gate, tests and oracle; four reviews by
-  friends so far (unnamed, possibly AI-assisted), recorded in RESULTS, one of which found a scope gap now fixed.
-  Forward motion only: no turning, side impacts or slopes, and blade run-down after cut-off is not modelled.
-  Five pinned known limits: both range sensors stuck "clear", the single cliff sensor stuck "floor", brakes
-  weaker than assumed before a stop line (always) or a stopped car (13% of noise draws; the weak-brake monitor
-  needs braking to notice), and an object approaching faster than the claimed maximum (mower 4 m/s). A newly
-  visible object is assumed to approach at 1.5 m/s for 0.3 s, which briefly slows the mower. A person
-  sometimes gets little notice (the device is already stopping). Latency is from pure Python on a cloud VM. The
-  Gemini runs are 5 fixed scenarios on one small model, and they ran before the round-3 changes (no
-  approaching objects in those scenarios). Full list: [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md).
 
 MIT licence.
