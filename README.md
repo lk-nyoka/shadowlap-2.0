@@ -61,7 +61,7 @@ flowchart LR
    normal, the recall's failure mode.
 4. **The person is never on the critical path.** The device stops first, then a person is alerted (with an
    early warning when the planner isn't slowing for a hazard). Recovery needs their acknowledgement and healthy
-   sensors. No answer means SAFE_HOLD. STOP always wins.
+   sensors; if nobody answers, the device stays in SAFE_HOLD, and a STOP always wins.
 5. **Enforced, not just computed.** In the model, only signed, numbered, 100 ms authorisations reach the motor.
    If the safety software crashes or hangs, the watchdog stops the motor. Here the guard runs in one Python
    process (a protocol demonstration). `tools/arduino/actuator_guard` is an Arduino version that is **written but
