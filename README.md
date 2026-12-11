@@ -190,7 +190,7 @@ quick run ends with `All checks passed (within the tested scope ...)`. The full 
 - A newly visible object is assumed to approach at 1.5 m/s for 0.3 s, which briefly slows the mower.
 - A person sometimes gets little notice (the device is already stopping).
 - Latency is from pure Python on a cloud VM.
-- The Gemini runs are 5 fixed scenarios on one small model, and they ran before the round-3 changes (no approaching objects in those scenarios).
+- The Gemini runs are 5 fixed scenarios on one small model (re-run on 11 Dec 2026 against the current gate; no approaching objects in those scenarios).
 
 The full list is in [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md).
 
